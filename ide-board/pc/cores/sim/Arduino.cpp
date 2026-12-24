@@ -25,6 +25,8 @@ static int g_val[64];
 static int g_apin[64];
 static unsigned long g_pulse[64];   // Ultraschall: Echo-Dauer in Mikrosekunden
 static float g_temp[64], g_hum[64];   // DHT
+static float g_bme[3] = { NAN, NAN, NAN };   // BME280: Grad, Prozent, hPa
+static int g_card = 0;                        // RFID: Karte, die gerade an den Leser gehalten wird
 static std::deque<char> g_serial_in;
 static std::string g_stdin_buf;
 
@@ -55,6 +57,11 @@ static void handle_input_line(const std::string &l) {
   } else if (l[0] == 'h') {
     int pin = 0, t = 0, h = 0;
     if (sscanf(l.c_str() + 2, "%d,%d,%d", &pin, &t, &h) == 3 && pin >= 0 && pin < 64) { g_temp[pin] = t / 10.0f; g_hum[pin] = h / 10.0f; }
+  } else if (l[0] == 'e') {
+    int t = 0, h = 0, p = 0;
+    if (sscanf(l.c_str() + 2, "%d,%d,%d", &t, &h, &p) == 3) { g_bme[0] = t / 10.0f; g_bme[1] = h / 10.0f; g_bme[2] = p / 10.0f; }
+  } else if (l[0] == 'r') {
+    g_card = atoi(l.c_str() + 2);
   } else if (l[0] == 's') {
     for (size_t i = 2; i < l.size(); i++) {
       if (l[i] == '%' && i + 2 < l.size() + 0 && isxdigit((unsigned char)l[i + 1]) && isxdigit((unsigned char)l[i + 2])) {
@@ -117,8 +124,12 @@ void detachInterrupt(uint8_t) {}
 long random(long max) { return max <= 0 ? 0 : (long)(((unsigned long)rand() * 32768UL + rand()) % max); }
 long random(long min, long max) { return min >= max ? min : min + random(max - min); }
 void randomSeed(unsigned long seed) { srand((unsigned)seed); }
-void tone(uint8_t, unsigned int, unsigned long) {}
-void noTone(uint8_t) {}
+void tone(uint8_t pin, unsigned int freq, unsigned long duration) { sim_cmd("tone", pin, freq, duration); }
+void noTone(uint8_t pin) { sim_cmd("tone", pin, 0, 0); }
+double ledcWriteTone(uint8_t pin, double freq) { sim_cmd("tone", pin, freq, 0); return freq; }
+bool ledcAttach(uint8_t, uint32_t, uint8_t) { return true; }
+float sim_bme(int which) { sim_poll(); return g_bme[which]; }
+int sim_rfid_take() { sim_poll(); int c = g_card; g_card = 0; return c; }
 unsigned long pulseIn(uint8_t pin, uint8_t, unsigned long timeout) {
   sim_poll();
   return pin < 64 && g_pulse[pin] <= timeout ? g_pulse[pin] : 0;

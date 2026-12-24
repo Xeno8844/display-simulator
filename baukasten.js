@@ -61,15 +61,17 @@ const BK = (() => {
     gas:     { cat: "Sensoren", name: "Gassensor (MQ-2)", icon: "💨", kind: "analog", legs: ["VCC", "SIG", "GND"], w: 100, h: 110 },
     sonar:   { cat: "Sensoren", name: "Ultraschall HC-SR04", icon: "📏", kind: "sonar", legs: ["5V", "TRIG", "ECHO", "GND"], w: 140, h: 120, desc: "Echo über Spannungsteiler" },
     dht:     { cat: "Sensoren", name: "DHT11 / DHT22", icon: "💧", kind: "dht", legs: ["VCC", "DATA", "GND"], w: 120, h: 120 },
+    bme280:  { cat: "Sensoren", name: "BME280", icon: "🌦️", kind: "bme", legs: ["VCC", "GND", "SDA", "SCL"], w: 140, h: 120, desc: "Temperatur, Feuchte, Luftdruck (I2C)" },
+    rfid:    { cat: "Sensoren", name: "RFID RC522", icon: "📡", kind: "rfid", legs: ["VCC", "GND", "RST", "MISO", "MOSI", "SCK", "SS"], w: 220, h: 150, desc: "zwei Karten zum Antippen" },
   };
   for (const d of Object.values(TYPES)) {
     if (d.kind === "drive") Object.assign(d, { legs: ["SIG", "5V", "GND"], w: 140, h: 180 });
     if (d.kind === "led") d.legs = ["+", "−"];
   }
-  const LATER = [["🌦️", "BME280"], ["📡", "RFID RC522"], ["🍓", "Raspberry Pi Pico"]];
+  const LATER = [["🍓", "Raspberry Pi Pico"]];
   // Sensoren mit eigener Einheit: die Regler gehen wie beim Poti von 0 bis 4095
   const reading = p => ({ cm: Math.round(2 + p.val / 4095 * 398), temp: Math.round((p.val / 4095 * 80 - 20) * 10) / 10, hum: Math.round(p.val2 / 4095 * 100) });
-  const start = kind => kind === "analog" || kind === "joystick" ? [2048, 2048] : kind === "sonar" ? [288, 0] : kind === "dht" ? [2150, 2048] : [0, 0];   // 30 cm, 22 °C, 50 %
+  const start = kind => kind === "analog" || kind === "joystick" ? [2048, 2048] : kind === "sonar" ? [288, 0] : kind === "dht" || kind === "bme" ? [2150, 2048] : [0, 0];   // 30 cm, 22 °C, 50 %
   const legsOf = type => type === "display" ? ["VCC", "GND", ...Object.keys(curPins().v)] : TYPES[type].legs;
   const nameOf = type => type === "display" ? t("display") : TYPES[type].name;
 
@@ -120,6 +122,8 @@ const BK = (() => {
       const kind = TYPES[p.type].kind;
       let pin;
       if (p.type === "display" && leg !== "VCC" && leg !== "GND") pin = String(curPins().v[leg]);
+      else if (kind === "bme" && (leg === "SDA" || leg === "SCL")) pin = String(BOARDS[board()].i2c[leg]);
+      else if (kind === "rfid" && ["SCK", "MOSI", "MISO"].includes(leg)) pin = String(BOARDS[board()].spi[leg]);
       else if (leg === "VCC") pin = "3V3";
       else if (leg === "5V") pin = "5V";
       else if (leg === "GND" || leg === "−") pin = "GND";
@@ -149,11 +153,18 @@ const BK = (() => {
   function sendValue(p) {                                            // Sensoren, Schalter, Poti, Joystick
     const k = TYPES[p.type].kind, w = p.wires;
     if (w.GND !== "GND") return;
-    if (k === "analog" && w.VCC && gpio(w.SIG) !== null) send(`a,${gpio(w.SIG)},${p.val}`);
+    const adc = v => board() === "esp32" ? v : v >> 2;              // ESP32 misst 0-4095, Uno/Nano/Pico 0-1023
+    if (k === "bme" && w.VCC && w.SDA && w.SCL) { const r = reading(p); send(`e,${Math.round(r.temp * 10)},${r.hum * 10},10132`); }
+    if (k === "analog" && w.VCC && gpio(w.SIG) !== null) send(`a,${gpio(w.SIG)},${adc(p.val)}`);
     if (k === "digital" && gpio(w.OUT) !== null) send(`p,${gpio(w.OUT)},${TYPES[p.type].sw ? (p.val ? 0 : 1) : (p.val ? 1 : 0)}`);
     if (k === "sonar" && w["5V"] && gpio(w.ECHO) !== null) send(`u,${gpio(w.ECHO)},${reading(p).cm * 58}`);
     if (k === "dht" && w.VCC && gpio(w.DATA) !== null) { const r = reading(p); send(`h,${gpio(w.DATA)},${Math.round(r.temp * 10)},${r.hum * 10}`); }
-    if (k === "joystick" && w.VCC) { if (gpio(w.VRx) !== null) send(`a,${gpio(w.VRx)},${p.val}`); if (gpio(w.VRy) !== null) send(`a,${gpio(w.VRy)},${p.val2}`); }
+    if (k === "joystick" && w.VCC) { if (gpio(w.VRx) !== null) send(`a,${gpio(w.VRx)},${adc(p.val)}`); if (gpio(w.VRy) !== null) send(`a,${gpio(w.VRy)},${adc(p.val2)}`); }
+  }
+  function holdCard(p, n) {                                          // RFID: Karte kurz an den Leser halten
+    const w = p.wires;
+    p.val = n; setTimeout(() => { p.val = 0; }, 700);
+    if (w.VCC && w.GND === "GND" && gpio(w.SS) !== null) send(`r,${n}`);
   }
   function joyPress(p, down) { p.sw = down ? 1 : 0; const n = gpio(p.wires.SW); if (n !== null && p.wires.GND === "GND") send(`p,${n},${down ? 0 : 1}`); }
   const setValue = (p, v, v2) => { p.val = Math.round(Math.min(4095, Math.max(0, v))); if (v2 !== undefined) p.val2 = Math.round(Math.min(4095, Math.max(0, v2))); sendValue(p); };
@@ -377,7 +388,9 @@ const BK = (() => {
       text(p.y + 56, T.name, T.w < 90 ? 8 : 10);
       if (T.kind === "analog") { text(p.y + 74, p.val); el("rect", { x: p.x + 8, y: p.y + 4, width: T.w - 16, height: 46, fill: "transparent", "data-turn": p.id, style: "cursor:pointer" }, g); }
       if (T.kind === "sonar") { text(p.y + 74, reading(p).cm + " cm"); el("rect", { x: p.x + 8, y: p.y + 4, width: T.w - 16, height: 46, fill: "transparent", "data-turn": p.id, style: "cursor:pointer" }, g); }
-      if (T.kind === "dht") { const r = reading(p); text(p.y + 74, `${r.temp} °C · ${r.hum} %`);   // links ziehen: Temperatur, rechts: Feuchte
+      if (T.kind === "rfid") for (const [n, x, fill] of [[1, cx - 44, "#0a84ff"], [2, cx + 8, "#f5f5f7"]])
+        el("rect", { x, y: p.y + 68, width: 36, height: 26, rx: 4, fill, stroke: p.val === n ? "#30d158" : "#0006", "stroke-width": p.val === n ? 4 : 1, "data-card": n, "data-id": p.id, style: "cursor:pointer" }, g);
+      if (T.kind === "dht" || T.kind === "bme") { const r = reading(p); text(p.y + 74, `${r.temp} °C · ${r.hum} %`);   // links ziehen: Temperatur, rechts: Feuchte
         for (const [attr, x] of [["data-turn", p.x + 8], ["data-turn2", cx]]) el("rect", { x, y: p.y + 4, width: T.w / 2 - 8, height: 46, fill: "transparent", [attr]: p.id, style: "cursor:pointer" }, g); }
       if (T.kind === "button") el("circle", { cx, cy: p.y + 30, r: 20, fill: p.val ? "#0a84ff55" : "transparent", "data-press": p.id, style: "cursor:pointer" }, g);
       if (T.kind === "digital") { text(p.y + 74, p.val ? "● aktiv" : "○ aus"); el("rect", { x: p.x + 8, y: p.y + 4, width: T.w - 16, height: 46, fill: "transparent", "data-toggle": p.id, style: "cursor:pointer" }, g); }
@@ -402,6 +415,7 @@ const BK = (() => {
     if (d.del) remove(byId(d.del));
     else if (d.wire) { delete byId(d.wire).wires[d.leg]; save(); }
     else if (d.info) say(t(d.info));
+    else if (d.card) holdCard(byId(d.id), +d.card);
     else if (d.press) { const p = byId(d.press); press(p, true); drag = { press: p }; }
     else if (d.toggle) toggle(byId(d.toggle));
     else if (d.turn) { const p = byId(d.turn); drag = { turn: p, y: m.y, v: p.val }; }
@@ -432,9 +446,10 @@ const BK = (() => {
   }
 
   let audio = null, osc = null;
-  function beep(on) {
-    if (on && !osc) { audio = audio || new AudioContext(); osc = audio.createOscillator(); const g = audio.createGain(); g.gain.value = 0.05; osc.type = "square"; osc.frequency.value = 880; osc.connect(g).connect(audio.destination); osc.start(); }
-    if (!on && osc) { osc.stop(); osc = null; }
+  function beep(freq) {
+    if (freq && !osc) { audio = audio || new AudioContext(); osc = audio.createOscillator(); const g = audio.createGain(); g.gain.value = 0.05; osc.type = "square"; osc.connect(g).connect(audio.destination); osc.start(); }
+    if (freq && osc) osc.frequency.value = freq;
+    if (!freq && osc) { osc.stop(); osc = null; }
   }
   addEventListener("settings-changed", refresh);
   setTimeout(refresh, 0);                                            // Beschriftungen, sobald auch bk3d.js geladen ist
@@ -448,10 +463,10 @@ const BK = (() => {
       if (d && Object.keys(d.wires).length) { d.wires = {}; autoWire([d]); }
     }
     lastDisp = disp.id;
-    beep(settings.sound && simMode && parts.some(p => TYPES[p.type].load === "buzzer" && powered(p) > 0));
+    beep(settings.sound && simMode && (window.simTone || parts.some(p => TYPES[p.type].load === "buzzer" && powered(p) > 0)) ? window.simTone || 880 : 0);
     if (active && !drag && !pending) draw();
   }, 100);
 
   return { reading, start, TYPES, BOARD, board, mcu, pinLabel, pins: () => mcu().pins, parts: () => parts, legsOf, legPos, pinPos, wireColor, boardColors, level, gpio, powered, ledOn, displayOk, nameOf,
-    press, joyPress, toggle, setValue, move, remove, save, say, refresh, load, restore };
+    press, holdCard, joyPress, toggle, setValue, move, remove, save, say, refresh, load, restore };
 })();

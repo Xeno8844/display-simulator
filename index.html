@@ -548,6 +548,7 @@ const bridge = window.simBridge;
 const simApi = buildApi();
 let serBuf = "", serTimer = null, lcdDirty = false, pinsDirty = false;
 const pinState = {};
+let toneTimer = null;
 const dec = t => { try { return decodeURIComponent(t); } catch { return t; } };
 
 function pushDisplay() { if (bridge) { const [w, h] = logicalSize(); bridge.setDisplay(w, h); if (simMode) bridge.restart(); } }
@@ -620,6 +621,11 @@ function simLine(l) {
     case "F": framePending = true; dirty = true; break;
     case "S": serialChunk(dec(a[1] || "")); break;
     case "pin": pinState[n[0]] = { mode: n[1], val: n[2] }; pinsDirty = true; break;
+    case "tone":                                                      // tone(): Pin, Frequenz, Dauer
+      clearTimeout(toneTimer); window.simTone = n[1] > 0 ? Math.min(12000, n[1]) : 0;
+      pinState[n[0]] = { mode: 4, val: window.simTone ? 128 : 0 }; pinsDirty = true;
+      if (window.simTone && n[2] > 0) toneTimer = setTimeout(() => { window.simTone = 0; pinState[n[0]] = { mode: 4, val: 0 }; }, n[2]);
+      break;
     case "LCDI": simLcdInit(n[0], n[1]); break;
     case "LCDC": lcdReset(); lcdDirty = true; break;
     case "LCDH": if (lcdState.buf[n[1]] && n[0] < disp.w) { lcdState.buf[n[1]][n[0]] = String.fromCharCode(n[2]); lcdDirty = true; } break;
@@ -651,6 +657,7 @@ function initProgramMode() {
       $("btn-reload").style.display = "";
       stop(); simMode = true; simName = s.name; cons.innerHTML = ""; $("btnbar").innerHTML = ""; serBuf = "";
       for (const k in pinState) delete pinState[k];
+      clearTimeout(toneTimer); window.simTone = 0;
       holdMode = false; framePending = false; clearBuffer(); dirty = true;
       if (disp.type === "char") { lcdReset(); lcdRender(); }
       renderLive(); log(UI.tr("▶ Programm gestartet: " + s.name));

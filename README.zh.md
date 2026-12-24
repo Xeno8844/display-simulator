@@ -60,6 +60,8 @@
 
 **超声波（HC-SR04）和 DHT11/DHT22：** 拖动旋钮调整距离、温度（红色）或湿度（蓝色）。程序用 `pulseIn` 和 `DHT.h`（已内置）读取。
 
+**BME280、RFID RC522、声音和舵机：** 已内置 `Adafruit_BME280.h`、`MFRC522.h` 和 `Servo.h` / `ESP32Servo.h`。点击两张卡片之一即可贴近读卡器。`tone()` 会发出真实声音；选择 Uno、Nano 或 Pico 时 `analogRead` 返回 0–1023。
+
 ![元件库](docs/en/teile.png)
 
 ## 运行自己的程序
@@ -99,9 +101,9 @@
 
 ## 限制
 
-- 不支持模拟：Wi-Fi、蓝牙、硬件寄存器、屏幕驱动的真实时序、BME280、RFID
-- `tone()` 没有声音；蜂鸣器只在 `digitalWrite` 时发声
-- 模拟器中舵机用 `analogWrite` 控制（0–255 = 0–180°）；实物请使用 `ESP32Servo`
-- 引脚行为与 ESP32 相同。实物接线前请查阅数据手册。
+- Wi-Fi 只是模拟：连接总是成功，`getLocalTime` 使用电脑时钟，但不会发送任何数据。`HTTPClient` 返回错误。
+- 蓝牙：`BluetoothSerial` 输出到串口控制台。不支持 BLE。
+- 不支持模拟：硬件寄存器和屏幕驱动的真实时序
+- 实物接线前请查阅数据手册。
 
 从源码构建：见[英文 README](README.md#build-from-source)。

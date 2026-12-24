@@ -78,6 +78,8 @@ Die App ist dreigeteilt:
 
 **Ultraschall (HC-SR04) und DHT11/DHT22:** Am Regler ziehst du Abstand, Temperatur (rot) oder Feuchte (blau). Dein Sketch liest die Werte mit `pulseIn` und `DHT.h` (ist dabei, nichts zu installieren).
 
+**BME280, RFID RC522, Ton und Servo:** `Adafruit_BME280.h`, `MFRC522.h` und `Servo.h` / `ESP32Servo.h` sind dabei. Klicke eine der zwei Karten an, um sie an den Leser zu halten. `tone()` macht echten Ton, und bei Uno, Nano oder Pico liefert `analogRead` 0–1023.
+
 ![Teile-Katalog](docs/teile.png)
 
 ## Eigene Programme
@@ -123,11 +125,9 @@ Erst die App beenden (auch im Infobereich), dann *Windows-Einstellungen → Apps
 
 ## Grenzen
 
-- Nicht simuliert: WLAN, Bluetooth, Hardware-Register, echtes Timing der Display-Treiber
-- Noch ohne Simulation: BME280, RFID
-- `tone()` macht keinen Ton; der Summer piept nur bei `digitalWrite`
-- Servos werden im Simulator mit `analogWrite` angesteuert (0–255 = 0–180°). Für echte Servos die Bibliothek `ESP32Servo` verwenden.
-- Die Pins verhalten sich wie beim ESP32, auch wenn du für die Verdrahtung ein anderes Board wählst.
+- WLAN ist nur vorgetäuscht: Verbinden klappt immer und `getLocalTime` nimmt die Uhr des PCs, aber es geht nichts raus. `HTTPClient` meldet einen Fehler.
+- Bluetooth: `BluetoothSerial` landet in der seriellen Konsole. BLE wird nicht simuliert.
+- Nicht simuliert: Hardware-Register und das echte Timing der Display-Treiber
 - Die Schaltungen zeigen das übliche Prinzip. Vor dem echten Aufbau die Datenblätter prüfen.
 
 ## Selbst bauen

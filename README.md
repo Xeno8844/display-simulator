@@ -80,6 +80,8 @@ The window has three parts:
 
 **Ultrasonic (HC-SR04) and DHT11/DHT22:** drag the knob for distance, temperature (red) or humidity (blue). Your sketch reads them with `pulseIn` and `DHT.h` (included, nothing to install).
 
+**BME280, RFID RC522, sound and servos:** `Adafruit_BME280.h`, `MFRC522.h` and `Servo.h` / `ESP32Servo.h` are included. Click one of the two cards to hold it to the reader. `tone()` plays real sound, and with an Uno, Nano or Pico selected `analogRead` returns 0–1023.
+
 ![Parts catalog](docs/en/teile.png)
 
 ## Your own programs
@@ -125,11 +127,9 @@ Quit the app first (also in the tray), then *Windows Settings → Apps → Displ
 
 ## Limitations
 
-- Not simulated: Wi-Fi, Bluetooth, hardware registers, real timing of display drivers
-- Not yet simulated: BME280, RFID
-- `tone()` makes no sound; the buzzer only beeps with `digitalWrite`
-- Servos are driven with `analogWrite` in the simulator (0–255 = 0–180°). For real servos use the `ESP32Servo` library.
-- Pins behave like on an ESP32, even if you pick another board for wiring.
+- Wi-Fi is only pretended: connecting always works and `getLocalTime` uses the PC clock, but nothing is sent. `HTTPClient` requests return an error.
+- Bluetooth: `BluetoothSerial` goes to the serial console. BLE is not simulated.
+- Not simulated: hardware registers and the real timing of display drivers
 - The circuits show the usual principle. Check the data sheets before building them for real.
 
 ## Build from source

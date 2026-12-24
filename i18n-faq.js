@@ -12,7 +12,7 @@ en: [
 ["How do I use the parts?", "Push button: hold it. Switches and on/off sensors: click. Potentiometer and number sensors: drag. Joystick: drag the stick, SW is its button. Drag a part to move it; click it and use 🗑 to remove it."],
 ["Why is something between pin and device?", "A controller pin only delivers little current. LEDs need a resistor, bigger loads a transistor, motors and relays a diode too. Click the component for an explanation."]]],
 ["Limits", [
-["What is not simulated?", "Wi-Fi, Bluetooth, hardware registers and the real timing of display drivers. BME280 and RFID are not there yet. <code>tone()</code> is silent; the buzzer only beeps with <code>digitalWrite</code>."],
+["What is not simulated?", "Hardware registers and the real timing of display drivers. Wi-Fi is only pretended (connecting works, the time comes from the PC, nothing goes online); there is no BLE."],
 ["Is the circuit really correct?", "It shows the usual principle. Before building it, check voltage and current of your parts in the datasheet. A small transistor like the S8050 is not enough for big motors, pumps or LED strips."]]]],
 fr: [
 ["Premiers pas", [
@@ -25,7 +25,7 @@ fr: [
 ["Comment utiliser les composants ?", "Bouton : maintenir. Interrupteurs et capteurs marche/arrêt : cliquer. Potentiomètre et capteurs à valeur : glisser. Joystick : tirer le manche. Clic puis 🗑 pour supprimer."],
 ["Pourquoi un élément entre la broche et l’appareil ?", "Une broche fournit peu de courant : une LED exige une résistance, les charges plus fortes un transistor, les moteurs et relais aussi une diode."]]],
 ["Limites", [
-["Qu’est-ce qui n’est pas simulé ?", "Wi-Fi, Bluetooth, registres matériels et temps réel des pilotes d’écran. BME280 et RFID manquent encore. <code>tone()</code> est muet ; le buzzer sonne seulement avec <code>digitalWrite</code>."],
+["Qu’est-ce qui n’est pas simulé ?", "Les registres matériels et le temps réel des pilotes d’écran. Le Wi-Fi est seulement simulé (la connexion réussit, l’heure vient du PC, rien ne part sur le réseau) ; pas de BLE."],
 ["Le circuit est-il vraiment correct ?", "Il montre le principe habituel. Avant de le monter, vérifiez tension et courant dans les fiches techniques. Un S8050 ne suffit pas pour de gros moteurs ou des rubans LED."]]]],
 es: [
 ["Primeros pasos", [
@@ -38,7 +38,7 @@ es: [
 ["¿Cómo uso las piezas?", "Pulsador: mantener. Interruptores y sensores on/off: clic. Potenciómetro y sensores con valor: arrastrar. Joystick: mueve la palanca. Clic y 🗑 para borrar."],
 ["¿Por qué hay algo entre el pin y el aparato?", "Un pin da poca corriente: los LED necesitan resistencia, las cargas mayores un transistor, y motores y relés además un diodo."]]],
 ["Límites", [
-["¿Qué no se simula?", "Wi-Fi, Bluetooth, registros de hardware ni los tiempos reales de los controladores. Faltan BME280 y RFID. <code>tone()</code> no suena; el zumbador solo pita con <code>digitalWrite</code>."],
+["¿Qué no se simula?", "Los registros de hardware y los tiempos reales de los controladores. El Wi-Fi es fingido (conecta, la hora viene del PC, nada sale a la red); no hay BLE."],
 ["¿Es correcto el circuito?", "Muestra el principio habitual. Antes de montarlo, revisa tensión y corriente en la hoja de datos. Un S8050 no basta para motores grandes o tiras LED."]]]],
 ru: [
 ["Начало работы", [
@@ -51,7 +51,7 @@ ru: [
 ["Как пользоваться деталями?", "Кнопка: удерживать. Выключатели и датчики вкл/выкл: щёлкнуть. Потенциометр и датчики со значением: тянуть. Джойстик: тянуть стик. Клик и 🗑 — удалить."],
 ["Зачем что-то стоит между выводом и устройством?", "Вывод даёт мало тока: светодиоду нужен резистор, мощной нагрузке — транзистор, моторам и реле ещё и диод."]]],
 ["Ограничения", [
-["Что не симулируется?", "Wi-Fi, Bluetooth, аппаратные регистры и реальные тайминги драйверов. Пока нет BME280 и RFID. <code>tone()</code> без звука; зуммер пищит только от <code>digitalWrite</code>."],
+["Что не симулируется?", "Аппаратные регистры и реальные тайминги драйверов. Wi-Fi только имитируется (подключается, время берётся с ПК, в сеть ничего не уходит); BLE нет."],
 ["Правильна ли схема на самом деле?", "Она показывает обычный принцип. Перед сборкой проверьте напряжение и ток по документации. S8050 не подходит для мощных моторов и LED-лент."]]]],
 zh: [
 ["入门", [
@@ -64,6 +64,6 @@ zh: [
 ["如何操作元件？", "按钮：按住。开关和开/关类传感器：点击。电位器和数值传感器：拖动。摇杆：拖动摇杆头。点击元件后用 🗑 删除。"],
 ["为什么引脚和设备之间还有元件？", "引脚电流很小：LED 需要电阻，大负载需要晶体管，电机和继电器还需要二极管。"]]],
 ["限制", [
-["哪些不能模拟？", "Wi-Fi、蓝牙、硬件寄存器和屏幕驱动的真实时序。BME280 和 RFID 暂不支持。<code>tone()</code> 没有声音；蜂鸣器只响应 <code>digitalWrite</code>。"],
+["哪些不能模拟？", "硬件寄存器和屏幕驱动的真实时序。Wi-Fi 只是模拟（能连接，时间来自电脑，不会联网）；不支持 BLE。"],
 ["电路图一定正确吗？", "它展示的是常见接法。实际搭建前请查阅元件手册确认电压和电流。S8050 这类小晶体管带不动大电机、水泵或灯带。"]]]],
 };

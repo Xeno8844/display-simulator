@@ -14,7 +14,7 @@
       ["Warum sitzt etwas zwischen Pin und Gerät?", "Ein ESP32-Pin liefert nur wenig Strom. LEDs brauchen einen Widerstand, stärkere Verbraucher einen Transistor, Motoren und Relais zusätzlich eine Diode. Ein Klick auf das Bauteil erklärt es."],
     ]],
     ["Grenzen", [
-      ["Was wird nicht simuliert?", "WLAN, Bluetooth, Hardware-Register und echtes Timing der Bildschirmtreiber. BME280 und RFID gibt es noch nicht. <code>tone()</code> macht keinen Ton; der Summer piept nur bei <code>digitalWrite</code>."],
+      ["Was wird nicht simuliert?", "Hardware-Register und das echte Timing der Bildschirmtreiber. WLAN wird nur vorgetäuscht (verbinden klappt, die Uhrzeit kommt vom PC, ins Netz geht nichts), BLE gibt es nicht."],
       ["Ist die Schaltung so auch echt richtig?", "Sie zeigt das übliche Prinzip. Vor dem echten Aufbau Spannung und Stromaufnahme deiner Teile im Datenblatt prüfen. Ein kleiner Transistor wie der S8050 reicht nicht für große Motoren, Pumpen oder LED-Streifen."],
     ]],
   ];

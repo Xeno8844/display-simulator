@@ -175,6 +175,20 @@ window.BK3D = (() => {
         const a = (-135 + v / 4095 * 270) * Math.PI / 180, z = zc + 30, hit = { p, turn };
         cyl(x, 17, z, 15, 14, color, { hit }); rod([x, 26, z], [x + Math.sin(a) * 13, 26, z - Math.cos(a) * 13], 2.5, "#f5f5f7", { hit });
       }
+    } else if (k === "bme") {
+      pcb("#4b2a7a"); const r = BK.reading(p), zc = p.y + 34; name = `${T.name}: ${r.temp} °C · ${r.hum} %`;
+      box(cx, 13, zc - 4, 22, 8, 22, "#c7c7cc"); box(cx + 5, 18, zc - 9, 4, 2, 4, "#1c1c1e");
+      for (const [x, v, color, turn] of [[cx - 34, p.val, "#ff453a", true], [cx + 34, p.val2, "#0a84ff", 2]]) {   // rot: Temperatur, blau: Feuchte
+        const a = (-135 + v / 4095 * 270) * Math.PI / 180, z = zc + 26, hit = { p, turn };
+        cyl(x, 17, z, 15, 14, color, { hit }); rod([x, 26, z], [x + Math.sin(a) * 13, 26, z - Math.cos(a) * 13], 2.5, "#f5f5f7", { hit });
+      }
+    } else if (k === "rfid") {
+      pcb("#12406e"); name = T.name;
+      for (let i = 0; i < 3; i++) { const s = 70 - i * 18; box(cx, 9.6 + i * 0.4, p.y + 44, s * 1.6, 0.4, s * 0.7, i % 2 ? "#12406e" : "#d4af37"); }   // Antenne
+      for (const [n, x, color] of [[1, cx - 44, "#0a84ff"], [2, cx + 44, "#f5f5f7"]]) {
+        const held = p.val === n, hit = { p, card: n };
+        box(held ? cx : x, held ? 30 : 14, held ? p.y + 46 : p.y + 90, 52, 5, 34, color, { hit });
+      }
     } else if (k === "digital") {
       pcb("#1b5e4a"); const hit = { p, toggle: true }, zc = p.y + 36; name = `${T.name}: ${p.val ? "aktiv" : "aus"}`;
       if (T.sw) { box(cx, 16, zc, 50, 14, 30, "#8e8e93", { hit }); rod([cx, 20, zc], [cx + (p.val ? 18 : -18), 46, zc], 5, "#f5f5f7", { hit }); }
@@ -422,6 +436,7 @@ window.BK3D = (() => {
     const p = hit.p; select(p);
     if (hit.info) { BK.say(t(hit.info)); drag = null; }
     else if (hit.press) { BK.press(p, true); drag = { ...base, mode: "press", p }; }
+    else if (hit.card) BK.holdCard(p, hit.card);
     else if (hit.joyPress) { BK.joyPress(p, true); drag = { ...base, mode: "joyPress", p }; }
     else if (hit.toggle) drag = { ...base, mode: "toggle", p, g: ground(e), px: p.x, py: p.y };
     else if (hit.turn) drag = { ...base, mode: "turn", p, v: hit.turn === 2 ? p.val2 : p.val, second: hit.turn === 2 };
@@ -431,7 +446,7 @@ window.BK3D = (() => {
   cv.addEventListener("pointermove", e => {
     if (!drag) {                                                     // Finger ueber allem, was man druecken oder drehen kann
       const h = pick(e);
-      cv.style.cursor = !h ? "default" : h.press || h.toggle || h.turn || h.joy || h.joyPress || h.info ? "pointer" : "grab";
+      cv.style.cursor = !h ? "default" : h.press || h.card || h.toggle || h.turn || h.joy || h.joyPress || h.info ? "pointer" : "grab";
       return;
     }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, m = drag.mode;

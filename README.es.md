@@ -60,6 +60,8 @@ La ventana tiene tres partes: a la **izquierda** la pantalla y el programa, en e
 
 **Ultrasonidos (HC-SR04) y DHT11/DHT22:** arrastra los mandos para la distancia, la temperatura (rojo) o la humedad (azul). El sketch los lee con `pulseIn` y `DHT.h` (incluida).
 
+**BME280, RFID RC522, sonido y servos:** `Adafruit_BME280.h`, `MFRC522.h` y `Servo.h` / `ESP32Servo.h` están incluidas. Haz clic en una de las dos tarjetas para acercarla al lector. `tone()` suena de verdad y con Uno, Nano o Pico `analogRead` devuelve 0–1023.
+
 ![Catálogo](docs/en/teile.png)
 
 ## Tus programas
@@ -99,9 +101,9 @@ Desinstalar: cierra la aplicación y ve a *Configuración de Windows → Aplicac
 
 ## Límites
 
-- No se simulan: Wi-Fi, Bluetooth, registros de hardware, tiempos reales de los controladores, BME280, RFID
-- `tone()` no suena; el zumbador solo pita con `digitalWrite`
-- Los servos usan `analogWrite` en el simulador (0–255 = 0–180°); en hardware real usa `ESP32Servo`
-- Los pines se comportan como en un ESP32. Consulta las hojas de datos antes de montar de verdad.
+- El Wi-Fi es fingido: la conexión siempre funciona y `getLocalTime` usa el reloj del PC, pero no se envía nada. `HTTPClient` devuelve un error.
+- Bluetooth: `BluetoothSerial` va a la consola serie. BLE no se simula.
+- No se simulan: registros de hardware ni los tiempos reales de los controladores
+- Consulta las hojas de datos antes de montar de verdad.
 
 Compilar desde el código: ver el [README en inglés](README.md#build-from-source).

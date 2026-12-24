@@ -60,6 +60,8 @@ La fenêtre a trois parties : à **gauche** l’écran et le programme, au **mil
 
 **Ultrasons (HC-SR04) et DHT11/DHT22 :** tirez les boutons pour la distance, la température (rouge) ou l’humidité (bleu). Le sketch les lit avec `pulseIn` et `DHT.h` (inclus).
 
+**BME280, RFID RC522, son et servos :** `Adafruit_BME280.h`, `MFRC522.h` et `Servo.h` / `ESP32Servo.h` sont inclus. Cliquez sur une des deux cartes pour la présenter au lecteur. `tone()` produit un vrai son et, avec Uno, Nano ou Pico, `analogRead` renvoie 0–1023.
+
 ![Catalogue](docs/en/teile.png)
 
 ## Vos programmes
@@ -99,9 +101,9 @@ Désinstallation : quittez l’application, puis *Paramètres Windows → Applic
 
 ## Limites
 
-- Non simulé : Wi-Fi, Bluetooth, registres matériels, temps réel des pilotes d’écran, BME280, RFID
-- `tone()` est muet ; le buzzer ne sonne qu’avec `digitalWrite`
-- Les servos utilisent `analogWrite` dans le simulateur (0–255 = 0–180°) ; sur du vrai matériel, utilisez `ESP32Servo`
-- Les broches se comportent comme sur un ESP32. Vérifiez les fiches techniques avant de câbler en vrai.
+- Le Wi-Fi est simulé : la connexion réussit toujours et `getLocalTime` prend l’heure du PC, mais rien n’est envoyé. `HTTPClient` renvoie une erreur.
+- Bluetooth : `BluetoothSerial` passe par la console série. BLE n’est pas simulé.
+- Non simulé : registres matériels et temps réel des pilotes d’écran
+- Vérifiez les fiches techniques avant de câbler en vrai.
 
 Compiler depuis les sources : voir le [README anglais](README.md#build-from-source).

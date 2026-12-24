@@ -124,6 +124,10 @@ void tone(uint8_t pin, unsigned int freq, unsigned long duration = 0);
 void noTone(uint8_t pin);
 unsigned long pulseIn(uint8_t, uint8_t, unsigned long = 1000000UL);
 float sim_dht(uint8_t pin, bool humidity);   // Wert des DHT-Sensors aus dem Steckbrett, sonst NAN
+double ledcWriteTone(uint8_t pin, double freq);
+bool ledcAttach(uint8_t pin, uint32_t freq, uint8_t resolution);
+float sim_bme(int which);   // 0 Grad, 1 Prozent, 2 hPa vom BME280 im Steckbrett, sonst NAN
+int sim_rfid_take();        // Nummer der angehaltenen Karte, 0 = keine
 void shiftOut(uint8_t, uint8_t, uint8_t, uint8_t);
 void ledcSetup(uint8_t, double, uint8_t);
 void ledcAttachPin(uint8_t, uint8_t);

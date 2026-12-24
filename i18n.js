@@ -153,6 +153,8 @@ Bodenfeuchte|Soil moisture|Humidité du sol|Humedad del suelo|Влажность
 Gassensor (MQ-2)|Gas sensor (MQ-2)|Capteur de gaz (MQ-2)|Sensor de gas (MQ-2)|Датчик газа (MQ-2)|气体传感器 (MQ-2)
 Noch ohne Simulation|Not simulated yet|Pas encore simulé|Aún sin simulación|Пока без симуляции|暂不支持模拟
 Ultraschall HC-SR04|Ultrasonic HC-SR04|Ultrasons HC-SR04|Ultrasonido HC-SR04|Ультразвук HC-SR04|超声波 HC-SR04
+Temperatur, Feuchte, Luftdruck (I2C)|Temperature, humidity, pressure (I2C)|Température, humidité, pression (I2C)|Temperatura, humedad, presión (I2C)|Температура, влажность, давление (I2C)|温度、湿度、气压 (I2C)
+zwei Karten zum Antippen|two cards to tap|deux cartes à présenter|dos tarjetas para acercar|две карты для касания|两张可点击的卡片
 folgt|coming soon|bientôt|próximamente|скоро|即将推出
 nicht richtig verkabelt|not wired correctly|mal câblé|mal cableado|неверно подключено|接线不正确
 Von einem Beinchen zu einem ESP32-Pin ziehen. Kabel anklicken entfernt es.|Drag from a leg to an ESP32 pin. Click a wire to remove it.|Tirez d’une patte vers une broche ESP32. Cliquez sur un câble pour le retirer.|Arrastra de una patilla a un pin del ESP32. Haz clic en un cable para quitarlo.|Тяните от ножки к выводу ESP32. Клик по проводу удаляет его.|从元件引脚拖到 ESP32 引脚。点击导线即可删除。
