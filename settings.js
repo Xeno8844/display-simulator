@@ -44,6 +44,7 @@ const t = key => (I18N[settings.lang] || {})[key] ?? I18N.de[key] ?? key;
 
   const open = document.createElement("button"); open.id = "set-open";
   document.getElementById("titlebar").appendChild(open);
+  if (window.simBridge?.version) document.querySelector("#titlebar > span").textContent += " · v" + window.simBridge.version.replace(/\.0$/, "");
   const dlg = document.createElement("dialog"); dlg.id = "set-dlg";
   document.body.appendChild(dlg);
 
@@ -61,6 +62,7 @@ const t = key => (I18N[settings.lang] || {})[key] ?? I18N.de[key] ?? key;
         ${row("language", sel("lang", LANGS.map(l => [l.id, l.ready ? l.name : `${l.name} (${t("soon")})`, !l.ready])))}
         ${row("toTray", toggle("toTray"))}
         <div class="row"><button data-update>${t("update")}</button></div>
+        <div class="row"><span>Version</span><span data-no-tr>${(window.simBridge?.version || "").replace(/\.0$/, "")}</span></div>
         ${row("accent", sel("accent", [["#0a84ff", "Blau"], ["#30d158", "Grün"], ["#ff9f0a", "Orange"], ["#bf5af2", "Lila"]]))}
       </div>
       <div class="gt">${t("secBoard")}</div><div class="group">

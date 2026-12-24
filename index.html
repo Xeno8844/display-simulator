@@ -126,7 +126,7 @@
 drawRect / fillRect(x,y,w,h,c)   drawRoundRect / fillRoundRect(x,y,w,h,r,c)
 drawCircle / fillCircle(x,y,r,c) drawTriangle / fillTriangle(x0,y0,x1,y1,x2,y2,c)
 setCursor(x,y) setTextColor(c) setTextSize(n) setTextWrap(b) print(s) println(s)
-drawText(x,y,s,c,size) width() height() color565(r,g,b) display()
+drawText(x,y,s,c,size) width() height() isRound() color565(r,g,b) display()
 Farben: BLACK WHITE RED GREEN BLUE CYAN MAGENTA YELLOW ORANGE GREY
 LCD: lcd.clear() lcd.setCursor(col,row) lcd.print(s) lcd.backlight(b)
 millis() delay(ms) random(a,b) map() constrain()  Serial.println(x)
@@ -180,17 +180,14 @@ const DISPLAYS = [
 const EXAMPLES = {
 "Hello World": `function setup() {
   fillScreen(BLACK);
-  setTextColor(WHITE);
-  setTextSize(2);
-  setCursor(4, 4);
-  println("Hello");
-  setTextColor(GREEN);
-  println("World!");
-  setTextSize(1);
-  setTextColor(YELLOW);
-  println();
-  println(width() + "x" + height() + " px");
-  drawRect(0, 0, width(), height(), CYAN);
+  const mitte = (s, y, f, n) =>
+    drawText((width() - s.length*6*n) / 2, y, s, f, n);
+  const oben = Math.max(0, (height() - 56) / 2);
+  mitte("Hello", oben, WHITE, 2);
+  mitte("World!", oben + 16, GREEN, 2);
+  mitte(width() + "x" + height() + " px", oben + 46, YELLOW, 1);
+  if (isRound()) drawCircle(width() / 2, height() / 2, width() / 2 - 1, CYAN);
+  else drawRect(0, 0, width(), height(), CYAN);
 }
 function loop() { delay(1000); }`,
 
@@ -455,6 +452,7 @@ function buildApi() {
     drawRect: (x,y,w,h,c)=>{ line(x,y,x+w-1,y,c); line(x,y+h-1,x+w-1,y+h-1,c); line(x,y,x,y+h-1,c); line(x+w-1,y,x+w-1,y+h-1,c); },
     fillRect: fillRectP,
     drawRoundRect:(x,y,w,h,r,c)=>rrect(x,y,w,h,r,c,false), fillRoundRect:(x,y,w,h,r,c)=>rrect(x,y,w,h,r,c,true),
+    isRound:()=>!!disp.round,
     drawCircle:(x,y,r,c)=>circle(x,y,r,c,false), fillCircle:(x,y,r,c)=>circle(x,y,r,c,true),
     drawTriangle:(a,b,c,d,e,f,col)=>tri(a,b,c,d,e,f,col,false), fillTriangle:(a,b,c,d,e,f,col)=>tri(a,b,c,d,e,f,col,true),
     setCursor:(x,y)=>{ gs.cx=x; gs.cy=y; }, setTextColor:c=>{ gs.tc=c; }, setTextSize:n=>{ gs.ts=Math.max(1,n|0); }, setTextWrap:b=>{ gs.wrap=!!b; },

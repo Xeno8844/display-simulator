@@ -44,6 +44,9 @@ window.BK3D = (() => {
     ...quadTris([[h, h, h], [h, h, -h], [h, -h, -h], [h, -h, h]], [1, 0, 0]), ...quadTris([[-h, h, -h], [-h, h, h], [-h, -h, h], [-h, -h, -h]], [-1, 0, 0])]);
   const PX_PINS = 136;
   const PLANE = mesh(quadTris([[-h, 0, -h], [h, 0, -h], [h, 0, h], [-h, 0, h]], [0, 1, 0]));
+  const DISC = (() => { const t = [], N = 48, v = (x, z) => [x, 0, z, 0, 1, 0, x + h, z + h];   // runde Bildschirme
+    for (let i = 0; i < N; i++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832; t.push(...v(0, 0), ...v(Math.cos(a) * h, Math.sin(a) * h), ...v(Math.cos(b) * h, Math.sin(b) * h)); }
+    return mesh(t); })();
   const CYL = (() => { const t = [], N = 20; for (let i = 0; i < N; i++) {
     const a = i / N * 6.2832, b = (i + 1) / N * 6.2832, p = (q, y) => [Math.cos(q) * h, y, Math.sin(q) * h], nn = q => [Math.cos(q), 0, Math.sin(q)];
     for (const [v, n] of [[p(a, -h), nn(a)], [p(b, -h), nn(b)], [p(b, h), nn(b)], [p(a, -h), nn(a)], [p(b, h), nn(b)], [p(a, h), nn(a)]]) t.push(...v, ...n, 0, 0);
@@ -120,16 +123,18 @@ window.BK3D = (() => {
     });
     let name = T.name;
     if (k === "display") {
-      pcb("#12406e");
-      const bw = T.w - 24, bd = T.h - 58, z = cz - 6;
-      box(cx, 13, z, bw + 8, 8, bd + 8, "#101014", { hit: move });
-      if (BK.displayOk(p) && screen.width) {
-        screenTex = texture(screen, screenTex);
-        const s = Math.min(bw / screen.width, bd / screen.height);
-        draw(PLANE, at(cx, 17.5, z, screen.width * s, 1, screen.height * s), "#000", { tex: screenTex, glow: 1, hit: move });
-      } else { box(cx, 17.3, z, bw, 0.4, bd, "#000"); label(cx, 20, z, t("notWired"), 12, "#ff9f0a"); }
-      for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cyl(cx + dx * (T.w / 2 - 8), 10, cz + dz * ((T.h - 22) / 2 - 8), 4, 2, "#d4af37");
-      box(cx, 11, p.y + T.h - 30, T.w * 0.7, 6, 10, "#111114"); box(cx, 9.5, p.y + 12, 70, 1, 6, "#e8e8e8");
+      const bw = T.sw, bd = T.sh, z = cz - (disp.round ? 14 : 6), on = BK.displayOk(p) && screen.width;
+      if (disp.round) {                                              // runde Platine mit Steg zu den Beinchen
+        const r = bw / 2 + 16, end = p.y + T.h - 22;
+        draw(DISC, at(cx, 9.2, z, r * 2, 1, r * 2), "#12406e", { hit: move });
+        cyl(cx, 5, z, r - 0.5, 8, "#12406e"); box(cx, 5, (z + end) / 2, T.w * 0.82, 8, end - z, "#12406e", { hit: move });
+        cyl(cx, 13, z, bw / 2 + 5, 8, "#101014", { hit: move });
+      } else { pcb("#12406e"); box(cx, 13, z, bw + 8, 8, bd + 8, "#101014", { hit: move }); }
+      const face = disp.round ? DISC : PLANE;
+      if (on) { screenTex = texture(screen, screenTex); draw(face, at(cx, 17.5, z, bw, 1, bd), "#000", { tex: screenTex, glow: 1, hit: move }); }
+      else { draw(face, at(cx, 17.3, z, bw, 1, bd), "#000", { hit: move }); label(cx, 20, z, t("notWired"), 12, "#ff9f0a"); }
+      if (!disp.round) for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cyl(cx + dx * (T.w / 2 - 8), 10, cz + dz * ((T.h - 22) / 2 - 8), 4, 2, "#d4af37");
+      box(cx, 11, p.y + T.h - 30, T.w * 0.7, 6, 10, "#111114"); if (!disp.round) box(cx, 9.5, p.y + 12, 70, 1, 6, "#e8e8e8");
       name = disp.name;
     } else if (k === "led") {
       const on = BK.ledOn(p, "+");

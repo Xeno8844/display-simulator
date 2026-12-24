@@ -141,7 +141,7 @@ function trayMenu(lang) {
 function setupTray() {
   try { toTray = JSON.parse(fs.readFileSync(trayFile(), "utf8")).toTray !== false; } catch {}
   tray = new Tray(path.join(__dirname, "logo.ico"));
-  tray.setToolTip("Display Simulator");
+  tray.setToolTip("Display Simulator " + app.getVersion().replace(/\.0$/, ""));
   tray.on("click", raise);
   trayMenu(installedLang());
   app.on("before-quit", () => quitting = true);
@@ -157,7 +157,7 @@ function createWindow() {
     backgroundColor: "#1c1c1e",
     titleBarStyle: "hidden",
     titleBarOverlay: { color: "#1c1c1e", symbolColor: "#f5f5f7", height: 38 },
-    webPreferences: { additionalArguments: ["--ui-lang=" + installedLang()], preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false }
+    webPreferences: { additionalArguments: ["--ui-lang=" + installedLang(), "--app-version=" + app.getVersion()], preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false }
   });
   win.loadFile(path.join(__dirname, "index.html"));
   win.on("close", e => { if (toTray && !quitting) { e.preventDefault(); win.hide(); } });

@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld("simBridge", {
   openExample: (name, code) => ipcRenderer.send("open-example", name, code),
   getTray: () => ipcRenderer.invoke("get-tray"),
   setTray: v => ipcRenderer.send("set-tray", v),
+  version: (process.argv.find(a => a.startsWith("--app-version=")) || "=").split("=")[1],
   checkUpdate: () => ipcRenderer.send("check-update"),
   setLang: v => ipcRenderer.send("set-lang", v)
 });

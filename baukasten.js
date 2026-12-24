@@ -79,6 +79,27 @@ const BK = (() => {
   let pending = null, mouse = null, drag = null, active = false, lastProg = "", lastDisp = "";
   const save = () => { try { localStorage.setItem("dispsim-bk", JSON.stringify(parts)); } catch {} };
 
+  /* ---------- Display-Teil: Form wie vorne, Groesse nach Zoll ---------- */
+  const INCH = { lcd1602: 2.6, lcd2004: 3.7, pcd8544: 1.6 };
+  function sizeDisplay() {
+    const T = TYPES.display, W = screen.width || disp.w, H = screen.height || disp.h;
+    const m = /(\d+(?:\.\d+)?)"/.exec(`${disp.name} ${disp.info || ""}`);
+    const k = Math.min(370, Math.max(140, 100 + (m ? +m[1] : INCH[disp.id] || 2) * 55)) / (disp.round ? Math.max(W, H) : Math.hypot(W, H));   // Diagonale bzw. Durchmesser auf dem Brett
+    const sw = Math.round(W * k), sh = Math.round(H * k), w = Math.max(200, legsOf("display").length * 30, Math.ceil((sw + 40) / 10) * 10), h = Math.ceil((sh + (disp.round ? 90 : 68)) / 10) * 10;
+    const changed = w !== T.w || h !== T.h || sw !== T.sw || sh !== T.sh;
+    Object.assign(T, { w, h, sw, sh });
+    return changed;
+  }
+  function fitDisplay() {                                            // nach Display-Wechsel: nichts darf sich ueberlappen
+    if (!sizeDisplay()) return;
+    const d = parts.find(p => p.type === "display");
+    if (!d) return;
+    move(d, d.x, d.y);
+    const hit = q => q !== d && d.x < q.x + TYPES[q.type].w && q.x < d.x + TYPES.display.w && d.y < q.y + TYPES[q.type].h && q.y < d.y + TYPES.display.h;
+    if (parts.some(hit)) { arrange(); if (use3d()) BK3D.fit(); }
+    save();
+  }
+
   /* ---------- Pegel und Kabel ---------- */
   const ANALOG = { A0: 36, A1: 37, A2: 38, A3: 39, A4: 32, A5: 33 };   // so nummeriert der Simulator die A-Pins
   const gpio = pin => /^\d+$/.test(pin || "") ? +pin : ANALOG[pin] ?? null;
@@ -258,6 +279,7 @@ const BK = (() => {
   /* ---------- Bauteile ---------- */
   function add(type) {
     if (type === "display" && parts.some(p => p.type === "display")) { say(t("oneDisplay")); return null; }
+    if (type === "display") sizeDisplay();
     const T = TYPES[type];
     const free = (x, y) => parts.every(q => x + T.w + 20 <= q.x || q.x + TYPES[q.type].w + 20 <= x || y + T.h + 40 <= q.y || q.y + TYPES[q.type].h + 40 <= y);
     let pos = type === "display" && free(320, 40) ? { x: 320, y: 40 } : null;
@@ -344,11 +366,10 @@ const BK = (() => {
     el("rect", { x: p.x, y: p.y, width: T.w, height: T.h - 22, rx: 10, fill: p.type === "display" ? "#12406e" : "#242b3a", stroke: "#4a5a7a", class: "body", "data-part": p.id }, g);
     const text = (y, s, size = 11) => el("text", { x: cx, y, "text-anchor": "middle", style: `font-size:${size}px` }, g, s);
     if (p.type === "display") {
-      const bx = p.x + 10, by = p.y + 10, bw = T.w - 20, bh = T.h - 52;
-      el("rect", { x: bx, y: by, width: bw, height: bh, fill: "#000", class: "body", "data-part": p.id }, g);
+      const bw = T.sw, bh = T.sh, bx = cx - bw / 2, by = p.y + 10 + (T.h - 52 - bh) / 2;
+      el("rect", { x: bx, y: by, width: bw, height: bh, rx: disp.round ? bw / 2 : 0, fill: "#000", class: "body", "data-part": p.id }, g);
       if (displayOk(p) && screen.width) {
-        const s = Math.min(bw / screen.width, bh / screen.height), iw = screen.width * s, ih = screen.height * s;
-        el("image", { x: bx + (bw - iw) / 2, y: by + (bh - ih) / 2, width: iw, height: ih, href: screen.toDataURL(), "pointer-events": "none", style: "image-rendering:pixelated" }, g);
+        el("image", { x: bx, y: by, width: bw, height: bh, preserveAspectRatio: "none", href: screen.toDataURL(), "pointer-events": "none", style: `image-rendering:pixelated${disp.round ? ";clip-path:circle(50%)" : ""}` }, g);
       } else { text(by + bh / 2, t("notWired")); text(by + bh / 2 + 16, missing(p), 9); }
       text(p.y + T.h - 28, disp.name);
     } else {
@@ -419,6 +440,7 @@ const BK = (() => {
   setTimeout(refresh, 0);                                            // Beschriftungen, sobald auch bk3d.js geladen ist
 
   setInterval(() => {
+    fitDisplay();
     const prog = simMode ? simName : "";
     if (prog !== lastProg) { lastProg = prog; if (prog) setTimeout(() => parts.forEach(sendValue), 600); }
     if (lastDisp && lastDisp !== disp.id) {                           // anderes Display: dessen Kabel neu legen

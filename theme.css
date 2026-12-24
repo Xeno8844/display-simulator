@@ -36,3 +36,7 @@ select { border-radius:10px; }
 #wirelist td i { display:block; width:100%; min-width:40px; height:4px; border-radius:2px; }
 #t-pins details > summary { cursor:pointer; color:var(--dim); font-size:12px; padding:4px 0; }
 #pin-code { min-height:170px; }
+
+/* Knoepfe in der Titelleiste ganz rechts, vor den Fensterknoepfen */
+#titlebar > span { margin-right:auto; }
+#titlebar { padding-right:150px; }
