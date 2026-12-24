@@ -1,0 +1,21 @@
+name=Display Simulator
+version=1.0.0
+
+compiler.zig="@ZIG@"
+compiler.flags=-target x86_64-windows-gnu -O1 -w -DESP_PLATFORM_SIM -DARDUINO=10819 -DARDUINO_ARCH_SIM=1
+compiler.cpp.flags=-std=gnu++17
+
+recipe.c.o.pattern={compiler.zig} cc {compiler.flags} {includes} "{source_file}" -c -o "{object_file}"
+recipe.cpp.o.pattern={compiler.zig} c++ {compiler.flags} {compiler.cpp.flags} {includes} "{source_file}" -c -o "{object_file}"
+recipe.S.o.pattern={compiler.zig} cc {compiler.flags} {includes} "{source_file}" -c -o "{object_file}"
+recipe.ar.pattern={compiler.zig} ar rcs "{archive_file_path}" "{object_file}"
+recipe.c.combine.pattern={compiler.zig} c++ -target x86_64-windows-gnu -o "{build.path}/{build.project_name}.elf" {object_files} "{archive_file_path}"
+
+recipe.size.pattern=cmd /c echo.
+recipe.size.regex=^\s*(\d+)\s*$
+
+tools.sim.upload.pattern=powershell -NoProfile -ExecutionPolicy Bypass -File "{runtime.platform.path}/tools/launch.ps1" "{build.path}/{build.project_name}.elf"
+tools.sim.program.pattern=powershell -NoProfile -ExecutionPolicy Bypass -File "{runtime.platform.path}/tools/launch.ps1" "{build.path}/{build.project_name}.elf"
+
+recipe.preproc.macros={compiler.zig} c++ {compiler.flags} {compiler.cpp.flags} -x c++ -E {includes} "{source_file}" -o "{preprocessed_file_path}"
+recipe.preproc.includes={compiler.zig} c++ {compiler.flags} {compiler.cpp.flags} -x c++ -M -MG -MP {includes} "{source_file}"

@@ -1,0 +1,16 @@
+{
+  "name": "display-simulator",
+  "version": "1.0.0",
+  "description": "Display-Simulator fuer Arduino/ESP32-Sketches",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-packager . DisplaySimulator --platform=win32 --arch=x64 --out=dist-neu --overwrite --icon=installer/logo.ico --ignore=\"^/(dist|ide-board|tools|setup|installer|docs)\" --ignore=backup --ignore=start-simulator --ignore=\"^/nul$\"",
+    "build:setup": "electron-packager . DisplaySimulator --platform=win32 --arch=x64 --out=dist-setup --overwrite --icon=installer/logo.ico --ignore=\"^/(dist|ide-board|tools|setup|installer|docs)\" --ignore=backup --ignore=start-simulator --ignore=\"^/nul$\" && powershell -NoProfile -ExecutionPolicy Bypass -File installer/build.ps1"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.7.0"
+  }
+}

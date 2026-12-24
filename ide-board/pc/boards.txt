@@ -1,0 +1,9 @@
+menu.dummy=Dummy
+sim.name=Display Simulator (PC)
+sim.build.core=sim
+sim.build.board=SIM
+sim.upload.tool=sim
+sim.upload.maximum_size=100000000
+sim.upload.maximum_data_size=100000000
+sim.upload.protocol=sim
+sim.upload.speed=115200

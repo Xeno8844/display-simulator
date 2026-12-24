@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Display Simulator – Arduino / ESP32</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#1c1c1e; --side:rgba(40,40,43,.58); --card:#2c2c2e; --card2:#3a3a3c; --line:rgba(255,255,255,.09); --fg:#f5f5f7; --dim:#98989d; --acc:#0a84ff; --green:#30d158; --red:#ff453a; --orange:#ff9f0a; }
+  * { box-sizing:border-box; -webkit-font-smoothing:antialiased; }
+  html,body { height:100%; overflow:hidden; background:transparent; }
+  body { margin:0; font:13px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; letter-spacing:-.005em; color:var(--fg);
+         display:grid; grid-template-rows:38px minmax(0,1fr); grid-template-columns:250px minmax(0,1fr) minmax(330px,30vw); }
+  #titlebar { grid-column:1/-1; -webkit-app-region:drag; display:flex; align-items:center; padding-left:16px; gap:10px; background:var(--bg); border-bottom:1px solid var(--line); font-weight:600; font-size:12.5px; color:var(--dim); }
+  #titlebar b { color:var(--fg); font-weight:600; }
+  #titlebar .logo { width:16px; height:16px; border-radius:4px; background:linear-gradient(135deg,#64d2ff,#0a84ff); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35); }
+  aside, section { padding:14px; min-height:0; overflow:hidden; }
+  aside { background:var(--side); border-right:1px solid var(--line); overflow-y:auto; scrollbar-width:none; backdrop-filter:blur(30px) saturate(1.6); }
+  .gt { font-size:11px; font-weight:600; color:var(--dim); text-transform:uppercase; letter-spacing:.05em; margin:14px 8px 6px; } .gt:first-child { margin-top:0; }
+  .group { background:var(--card); border-radius:11px; padding:0 12px; }
+  .item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); min-height:38px; }
+  .item:last-child { border-bottom:0; } .item.full select { width:100%; }
+  .dim { color:var(--dim); }
+  select { appearance:none; background:var(--card2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23aaa' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") right 10px center no-repeat;
+           color:var(--fg); border:0; border-radius:8px; padding:6px 28px 6px 10px; font:inherit; max-width:100%; cursor:pointer; }
+  select option { background:#2c2c2e; color:#f5f5f7; }
+  button { border:0; border-radius:8px; padding:7px 12px; background:var(--card2); color:var(--fg); font:inherit; font-weight:500; cursor:pointer; transition:filter .15s, transform .1s; }
+  button:hover { filter:brightness(1.18); } button:active { transform:scale(.98); }
+  button.primary { background:var(--acc); color:#fff; }
+  .row { display:flex; gap:8px; } .row > * { flex:1; min-width:0; }
+  .sw { position:relative; width:42px; height:25px; flex:none; } .sw input { position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; z-index:1; }
+  .sw i { position:absolute; inset:0; border-radius:99px; background:#48484a; transition:background .2s; }
+  .sw i::after { content:""; position:absolute; top:2px; left:2px; width:21px; height:21px; border-radius:50%; background:#fff; box-shadow:0 2px 5px #0006; transition:transform .2s; }
+  .sw input:checked + i { background:var(--green); } .sw input:checked + i::after { transform:translateX(17px); }
+  input[type=range] { appearance:none; width:100%; height:4px; border-radius:4px; background:#48484a; outline:0; }
+  input[type=range]::-webkit-slider-thumb { appearance:none; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 2px 6px #0007; cursor:pointer; }
+  input[type=range]:disabled { opacity:.4; }
+  .info { margin-top:12px; padding:10px 12px; background:rgba(255,255,255,.05); border-radius:11px; color:var(--dim); font-size:12px; line-height:1.5; } .info b { color:var(--fg); font-weight:600; }
+  #stage { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; background:radial-gradient(ellipse at 50% 35%, #26262a 0%, #151517 70%); }
+  #bezel { padding:20px; border-radius:22px; background:linear-gradient(150deg,#2c2c30,#0d0d0f); position:relative;
+           box-shadow:0 40px 90px rgba(0,0,0,.65), 0 8px 24px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.06); }
+  #bezel.round { border-radius:50%; }
+  #screen { display:block; image-rendering:pixelated; background:#000; cursor:crosshair; box-shadow:0 0 0 2px #000, 0 0 30px rgba(10,132,255,.12); }
+  #grid { position:absolute; pointer-events:none; }
+  #status { color:var(--dim); font-size:12px; padding:5px 14px; border-radius:99px; background:rgba(255,255,255,.07); }
+  #code-wrap { display:flex; flex-direction:column; gap:10px; background:var(--bg); border-left:1px solid var(--line); min-height:0; }
+  .tabs { display:flex; gap:2px; padding:2px; background:var(--card); border-radius:9px; flex:none; }
+  .tabs button { flex:1; background:transparent; border-radius:7px; color:var(--dim); padding:5px 8px; font-weight:500; }
+  .tabs button.on { background:#636366; color:#fff; box-shadow:0 1px 4px rgba(0,0,0,.4); }
+  .tab { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; overflow:auto; scrollbar-width:thin; } .tab[hidden] { display:none; }
+  .hint { color:var(--dim); font-size:12px; line-height:1.45; }
+  label { display:block; color:var(--dim); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; margin:6px 2px 3px; }
+  #code, #pin-code { width:100%; background:#141416; color:#e5e5ea; border:1px solid var(--line); border-radius:11px; padding:11px 12px; font:12.5px/1.5 "Cascadia Code",Consolas,Menlo,monospace; resize:none; tab-size:2; white-space:pre; outline:0; }
+  #code { flex:1; min-height:0; } #pin-code { height:170px; flex:none; font-size:12px; }
+  #console { height:92px; flex:none; background:#141416; border:1px solid var(--line); border-radius:11px; padding:8px 10px; font:12px/1.45 "Cascadia Code",Consolas,monospace; overflow:auto; color:#7ee787; white-space:pre-wrap; }
+  #console .err { color:var(--red); }
+  #btnbar { display:flex; flex-wrap:wrap; gap:6px; }
+  #btnbar:empty { display:none; }
+  #btnbar button { padding:5px 11px; font-size:12px; border-radius:8px; }
+  input[type=text], input:not([type]) { width:100%; background:#141416; color:var(--fg); border:1px solid var(--line); border-radius:9px; padding:7px 10px; font:inherit; outline:0; }
+  input[type=text]:focus, input:not([type]):focus, #code:focus { border-color:var(--acc); box-shadow:0 0 0 3px rgba(10,132,255,.25); }
+  details { color:var(--dim); font-size:12px; flex:none; } summary { cursor:pointer; color:var(--fg); padding:2px; }
+  details pre { margin:6px 0 0; white-space:pre-wrap; line-height:1.5; max-height:30vh; overflow:auto; }
+  #pin-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:8px; }
+  #pin-grid label { margin:0 0 3px; } #pin-grid input { text-align:center; }
+  #pin-warn { color:var(--orange); font-size:12px; line-height:1.45; }
+  #circuit { background:#141416; border:1px solid var(--line); border-radius:12px; padding:6px; flex:none; }
+  #circuit svg { display:block; width:100%; height:auto; } #circuit text { font:10px "Segoe UI Variable Text","Segoe UI",sans-serif; fill:#d1d1d6; }
+  #circuit .wire { fill:none; stroke-width:2.4; stroke-linecap:round; opacity:.9; transition:stroke-width .15s, filter .15s; }
+  #circuit .wire.hot { stroke-width:3.8; opacity:1; filter:drop-shadow(0 0 4px currentColor); }
+  #live table { width:100%; border-collapse:collapse; font-size:12px; } #live td { padding:6px 4px; border-bottom:1px solid var(--line); }
+  #live button { padding:3px 10px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:#48484a; vertical-align:middle; } .dot.on { background:var(--green); box-shadow:0 0 8px var(--green); }
+  ::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.18); border-radius:10px; border:2px solid transparent; background-clip:padding-box; }
+</style>
+<link rel="stylesheet" href="theme.css">
+<script src="i18n.js"></script>
+<script src="i18n-faq.js"></script>
+</head>
+<body>
+<div id="titlebar"><img src="logo.svg" alt="" width="24" height="24"><b>Display Simulator</b><span>Arduino · ESP32</span></div>
+
+<aside>
+  <div class="gt">Display</div>
+  <div class="group">
+    <div class="item full"><select id="sel-display"></select></div>
+    <div class="item"><span>Drehung</span>
+      <select id="sel-rot"><option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select></div>
+  </div>
+  <div class="gt">Ansicht</div>
+  <div class="group">
+    <div class="item"><span>Automatisch einpassen</span><label class="sw"><input type="checkbox" id="autofit" checked><i></i></label></div>
+    <div class="item"><span>Größe</span><span class="dim" id="zoomv"></span></div>
+    <div class="item"><input id="zoom" type="range" min="1" max="8" step="0.5" value="3"></div>
+    <div class="item"><span>Pixelraster</span><label class="sw"><input type="checkbox" id="pgrid" checked><i></i></label></div>
+    <div class="item"><span>Farbe (Monochrom)</span>
+      <select id="sel-tint"><option value="#e8f4ff">Weiß-blau</option><option value="#ffffff">Weiß</option><option value="#3aa9ff">Blau</option><option value="#ffd23a">Gelb</option><option value="#4cff7a">Grün</option></select></div>
+  </div>
+  <div class="gt">Programm</div>
+  <div class="group" style="padding:10px;display:grid;gap:8px">
+    <button class="primary" id="btn-open" title="Arduino-Sketch (.ino) wählen – wird automatisch kompiliert und hier ausgeführt. Du kannst die Datei auch ins Fenster ziehen.">Sketch öffnen (.ino) …</button>
+    <button id="btn-reload" style="display:none" title="Sketch neu kompilieren und starten">↻ Neu kompilieren</button>
+    <div class="row"><button id="btn-run" title="JS-Sketch rechts starten (Strg+Enter)">▶ Start</button><button id="btn-stop">Stopp</button></div>
+    <select id="sel-ex"></select>
+    <button id="btn-shot">Bild speichern</button>
+  </div>
+  <div class="info" id="info"></div>
+  <div class="info"><b>Arduino IDE</b><br>Board <b>Display Simulator (PC)</b> wählen, dann <b>Hochladen</b>.</div>
+</aside>
+
+<section id="stage">
+  <div id="bezel"><canvas id="screen"></canvas><canvas id="grid"></canvas></div>
+  <div id="status"></div>
+</section>
+
+<section id="code-wrap">
+  <div class="tabs"><button class="on" data-tab="t-sketch">Ausprobieren</button><button data-tab="t-pins">Echt anschließen</button></div>
+  <div class="tab" id="t-sketch">
+    <div class="help"><b>Spielwiese zum Testen</b><p>Ändere unten den Text und drücke Start. Das Display in der Mitte zeigt das Ergebnis sofort.</p>
+      <button class="primary" data-do="btn-run">▶ Diesen Code starten</button>
+      <p class="sub">Du hast ein eigenes Arduino-Programm (.ino)?</p>
+      <button data-do="btn-open">Arduino-Programm öffnen</button></div>
+    <textarea id="code" spellcheck="false"></textarea>
+    <details>
+      <summary>Alle Befehle</summary>
+<pre>fillScreen(c)  drawPixel(x,y,c)  drawLine(x0,y0,x1,y1,c)
+drawRect / fillRect(x,y,w,h,c)   drawRoundRect / fillRoundRect(x,y,w,h,r,c)
+drawCircle / fillCircle(x,y,r,c) drawTriangle / fillTriangle(x0,y0,x1,y1,x2,y2,c)
+setCursor(x,y) setTextColor(c) setTextSize(n) setTextWrap(b) print(s) println(s)
+drawText(x,y,s,c,size) width() height() color565(r,g,b) display()
+Farben: BLACK WHITE RED GREEN BLUE CYAN MAGENTA YELLOW ORANGE GREY
+LCD: lcd.clear() lcd.setCursor(col,row) lcd.print(s) lcd.backlight(b)
+millis() delay(ms) random(a,b) map() constrain()  Serial.println(x)
+touch.x touch.y touch.down</pre>
+    </details>
+  </div>
+  <div class="tab" id="t-pins" hidden>
+    <div class="help"><b>Nur für echte Hardware</b><p>Zum Simulieren brauchst du das nicht. Hier steht, wie du das Display später in echt anschließt.</p></div>
+    <h4><i>1</i> Board wählen</h4>
+    <div class="row">
+      <div><label>Board</label><select id="pin-board"><option value="esp32">ESP32 DevKit</option><option value="uno">Arduino Uno / Nano</option></select></div>
+      <div id="lcdmode-wrap" hidden><label>LCD-Anschluss</label><select id="pin-lcdmode"><option value="i2c">I²C-Adapter</option><option value="par">Parallel (4-Bit)</option></select></div>
+    </div>
+    <h4><i>2</i> Diese Kabel verbinden</h4>
+    <div id="wirelist"></div>
+    <details><summary>Als Zeichnung anzeigen</summary><div id="circuit"></div></details>
+    <details><summary>Andere Pins benutzen</summary><div id="pin-grid"></div></details>
+    <div id="pin-warn"></div>
+    <h4><i>3</i> Diesen Anfang in dein Programm kopieren</h4>
+    <textarea id="pin-code" readonly spellcheck="false"></textarea>
+    <button id="pin-copy">Code kopieren</button>
+    <details><summary>Live: was dein Programm gerade schaltet</summary><div id="live" class="hint">Noch kein Programm gestartet.</div></details>
+  </div>
+  <div id="console" data-no-tr></div>
+  <div id="btnbar" title="Knöpfe, die das Programm per Serial anmeldet"></div>
+  <input id="serial-in" type="text" placeholder="Serial-Eingabe an das Programm (Enter)">
+</section>
+
+<script>
+"use strict";
+/* ---------- Display-Katalog ---------- */
+const DISPLAYS = [
+  { id:"ili9341",  name:'ILI9341 2.8" TFT',        w:240, h:320, type:"color", info:"SPI, 262k Farben, sehr verbreitet (z.B. ESP32 CYD)" },
+  { id:"ili9488",  name:'ILI9488 3.5" TFT',        w:320, h:480, type:"color", info:"SPI, 3.5\" Touch-Displays" },
+  { id:"st7789",   name:'ST7789 1.54" / 1.3" TFT', w:240, h:240, type:"color", info:"SPI IPS, quadratisch" },
+  { id:"st7789t",  name:'ST7789 1.9" (T-Display)', w:170, h:320, type:"color", info:"LilyGO T-Display, IPS" },
+  { id:"st7735",   name:'ST7735 1.8" TFT',         w:128, h:160, type:"color", info:"SPI, 18-bit Farbe" },
+  { id:"st7735s",  name:'ST7735 0.96" (80x160)',   w:80,  h:160, type:"color", info:"Mini-IPS" },
+  { id:"gc9a01",   name:'GC9A01 1.28" rund',       w:240, h:240, type:"color", round:true, info:"Rundes IPS-Display" },
+  { id:"ssd1306",  name:'SSD1306 0.96" OLED',      w:128, h:64,  type:"mono",  info:"I2C/SPI, monochrom (typisch weiß/blau/gelb)" },
+  { id:"ssd1306s", name:'SSD1306 0.91" OLED',      w:128, h:32,  type:"mono",  info:"I2C, schmale Variante" },
+  { id:"sh1106",   name:'SH1106 1.3" OLED',        w:128, h:64,  type:"mono",  info:"I2C, monochrom" },
+  { id:"pcd8544",  name:'Nokia 5110 (PCD8544)',    w:84,  h:48,  type:"mono",  tint:"#1b2a12", bgc:"#9bb58a", info:"SPI, LCD grünlich" },
+  { id:"epd29",    name:'E-Paper 2.9" (296x128)',  w:128, h:296, type:"mono",  paper:true, info:"SPI, Schwarz/Weiß, langsames Refresh" },
+  { id:"epd154",   name:'E-Paper 1.54" (200x200)', w:200, h:200, type:"mono",  paper:true, info:"SPI, Schwarz/Weiß" },
+  { id:"lcd1602",  name:'LCD 1602 (HD44780)',      w:16,  h:2,   type:"char",  info:"16 Zeichen × 2 Zeilen" },
+  { id:"lcd2004",  name:'LCD 2004 (HD44780)',      w:20,  h:4,   type:"char",  info:"20 Zeichen × 4 Zeilen" },
+];
+
+/* ---------- Beispiele ---------- */
+const EXAMPLES = {
+"Hello World": `function setup() {
+  fillScreen(BLACK);
+  setTextColor(WHITE);
+  setTextSize(2);
+  setCursor(4, 4);
+  println("Hello");
+  setTextColor(GREEN);
+  println("World!");
+  setTextSize(1);
+  setTextColor(YELLOW);
+  println();
+  println(width() + "x" + height() + " px");
+  drawRect(0, 0, width(), height(), CYAN);
+}
+function loop() { delay(1000); }`,
+
+"Bouncing Ball": `let x = 20, y = 20, vx = 2.3, vy = 1.7, r = 6;
+function setup() { Serial.println("Ball gestartet"); }
+function loop() {
+  fillScreen(BLACK);
+  x += vx; y += vy;
+  if (x < r || x > width() - r)  vx = -vx;
+  if (y < r || y > height() - r) vy = -vy;
+  fillCircle(x, y, r, ORANGE);
+  drawCircle(x, y, r, WHITE);
+  display();
+  delay(16);
+}`,
+
+"Analoguhr": `function loop() {
+  fillScreen(BLACK);
+  const cx = width() / 2, cy = height() / 2;
+  const R = Math.min(cx, cy) - 3;
+  drawCircle(cx, cy, R, WHITE);
+  for (let i = 0; i < 12; i++) {
+    const a = i * PI / 6;
+    drawLine(cx + sin(a) * (R - 4), cy - cos(a) * (R - 4), cx + sin(a) * R, cy - cos(a) * R, WHITE);
+  }
+  const d = new Date();
+  const h = (d.getHours() % 12 + d.getMinutes() / 60) * PI / 6;
+  const m = (d.getMinutes() + d.getSeconds() / 60) * PI / 30;
+  const s = d.getSeconds() * PI / 30;
+  drawLine(cx, cy, cx + sin(h) * R * 0.5,  cy - cos(h) * R * 0.5,  WHITE);
+  drawLine(cx, cy, cx + sin(m) * R * 0.75, cy - cos(m) * R * 0.75, CYAN);
+  drawLine(cx, cy, cx + sin(s) * R * 0.85, cy - cos(s) * R * 0.85, RED);
+  fillCircle(cx, cy, 2, WHITE);
+  delay(100);
+}`,
+
+"Dashboard (Balken + Werte)": `let t = 0;
+function bar(x, y, w, h, v, col, label) {
+  drawRect(x, y, w, h, WHITE);
+  fillRect(x + 1, y + 1, (w - 2) * v, h - 2, col);
+  setTextColor(WHITE); setTextSize(1);
+  setCursor(x, y - 10); print(label + " " + Math.round(v * 100) + "%");
+}
+function loop() {
+  t += 0.05;
+  fillScreen(BLACK);
+  const w = width() - 16;
+  bar(8, 20, w, 12, (sin(t) + 1) / 2,       GREEN,  "CPU");
+  bar(8, 52, w, 12, (sin(t * 0.7) + 1) / 2, YELLOW, "RAM");
+  if (height() > 80) bar(8, 84, w, 12, (cos(t * 1.3) + 1) / 2, RED, "TMP");
+  display();
+  delay(50);
+}`,
+
+"Touch-Zeichnen": `function setup() { fillScreen(BLACK); setTextColor(GREY); setCursor(2,2); print("Mit Maus malen"); }
+function loop() {
+  if (touch.down) fillCircle(touch.x, touch.y, 2, color565(random(80,255), random(80,255), 255));
+  delay(5);
+}`,
+
+"LCD 1602 Text": `// Needs an LCD 1602/2004 display
+let n = 0;
+function setup() { lcd.clear(); lcd.setCursor(0, 0); lcd.print("Hello!"); }
+function loop() {
+  lcd.setCursor(0, 1);
+  lcd.print("Count: " + n++ + "    ");
+  delay(500);
+}`
+};
+
+/* ---------- Elemente ---------- */
+const $ = id => document.getElementById(id);
+const screen = $("screen"), sctx = screen.getContext("2d");
+const grid = $("grid"), gctx = grid.getContext("2d");
+const bezel = $("bezel"), cons = $("console");
+const off = document.createElement("canvas"), ctx = off.getContext("2d", { willReadFrequently:true });
+const textCv = document.createElement("canvas"), tctx = textCv.getContext("2d", { willReadFrequently:true });
+
+let disp = DISPLAYS[0], rot = 0, zoom = 3, tint = "#e8f4ff", lcdLight = true;
+let running = false, timer = null, frames = 0, lastFpsT = performance.now(), fps = 0;
+let sketch = null, pendingDelay = 16, bootT = performance.now();
+
+/* ---------- Geometrie / Rotation ---------- */
+function logicalSize() {
+  const swap = rot % 2 === 1;
+  return swap ? [disp.h, disp.w] : [disp.w, disp.h];
+}
+function lcdCell() { return { cw:6, ch:9 }; }
+
+function setupCanvases() {
+  let w, h;
+  if (disp.type === "char") { const c = lcdCell(); w = disp.w * c.cw + 1; h = disp.h * c.ch + 1; if (rot % 2) [w,h]=[h,w]; }
+  else [w, h] = logicalSize();
+  off.width = w; off.height = h;
+  screen.width = w; screen.height = h;
+  applyZoom();
+  clearBuffer();
+  presentAll();
+}
+function applyZoom() {
+  const k = disp.type === "char" ? 2.2 : 1;
+  const auto = $("autofit").checked;
+  $("zoom").disabled = auto;
+  if (auto) {
+    const st = $("stage");
+    let z = Math.min((st.clientWidth - 90) / (screen.width * k), (st.clientHeight - 120) / (screen.height * k));
+    z = Math.min(8, z); zoom = z >= 1 ? Math.floor(z) : Math.max(0.3, z);
+  }
+  const sw = Math.round(screen.width * zoom * k);
+  const sh = Math.round(screen.height * zoom * k);
+  screen.style.width = sw + "px"; screen.style.height = sh + "px";
+  grid.width = sw; grid.height = sh; grid.style.width = sw + "px"; grid.style.height = sh + "px";
+  grid.style.left = "20px"; grid.style.top = "20px";
+  bezel.classList.toggle("round", !!disp.round);
+  screen.style.borderRadius = disp.round ? "50%" : "2px";
+  bezel.style.background = disp.paper ? "#d8d8d0" : disp.type === "char" ? "#1b3a1f" : "";
+  drawPixelGrid();
+  $("zoomv").textContent = (Math.round(zoom*10)/10) + "×";
+}
+function drawPixelGrid() {
+  gctx.clearRect(0, 0, grid.width, grid.height);
+  if (!$("pgrid").checked || disp.type === "char") return;
+  const sx = grid.width / screen.width, sy = grid.height / screen.height;
+  if (Math.min(sx, sy) < 3) return;
+  gctx.strokeStyle = "rgba(0,0,0,0.28)"; gctx.lineWidth = 1; gctx.beginPath();
+  for (let x = 1; x < screen.width; x++) { gctx.moveTo(Math.round(x*sx)+.5, 0); gctx.lineTo(Math.round(x*sx)+.5, grid.height); }
+  for (let y = 1; y < screen.height; y++) { gctx.moveTo(0, Math.round(y*sy)+.5); gctx.lineTo(grid.width, Math.round(y*sy)+.5); }
+  gctx.stroke();
+}
+
+/* ---------- Farben ---------- */
+const C = { BLACK:0x0000, WHITE:0xFFFF, RED:0xF800, GREEN:0x07E0, BLUE:0x001F, CYAN:0x07FF, MAGENTA:0xF81F,
+            YELLOW:0xFFE0, ORANGE:0xFD20, GREY:0x8410 };
+function color565(r, g, b) { return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3); }
+function toCss(c) {
+  if (typeof c === "string") return c;
+  if (disp.type === "mono") {
+    if (disp.paper) return c ? "#111" : "#e6e6dc";
+    return c ? (disp.tint || tint) : (disp.bgc || "#000");
+  }
+  const r = ((c >> 11) & 31) * 255 / 31, g = ((c >> 5) & 63) * 255 / 63, b = (c & 31) * 255 / 31;
+  return `rgb(${r|0},${g|0},${b|0})`;
+}
+function bgColor() { return disp.paper ? "#e6e6dc" : disp.bgc || "#000"; }
+function clearBuffer() { ctx.fillStyle = bgColor(); ctx.fillRect(0, 0, off.width, off.height); }
+
+/* ---------- Present ---------- */
+let dirty = true;
+function presentAll() {
+  sctx.imageSmoothingEnabled = false;
+  sctx.drawImage(off, 0, 0);
+  if (disp.round) {
+    sctx.save(); sctx.globalCompositeOperation = "destination-in";
+    sctx.beginPath(); sctx.arc(screen.width/2, screen.height/2, screen.width/2, 0, Math.PI*2); sctx.fill(); sctx.restore();
+  }
+  dirty = false;
+}
+let holdMode = false, framePending = false;
+function frameTick() { if (dirty && (!holdMode || framePending)) { presentAll(); framePending = false; } requestAnimationFrame(frameTick); }
+
+/* ---------- Text (5x7-artig per Canvas, auf Pixel geschwellt) ---------- */
+const gs = { cx:0, cy:0, tc:0xFFFF, ts:1, wrap:true };
+function glyphPixels(ch, size) {
+  const cw = 6 * size, chh = 8 * size;
+  textCv.width = cw; textCv.height = chh;
+  tctx.clearRect(0, 0, cw, chh);
+  tctx.fillStyle = "#fff"; tctx.textBaseline = "top";
+  tctx.font = `bold ${7 * size}px Consolas, "Courier New", monospace`;
+  tctx.fillText(ch, 0, 0);
+  return tctx.getImageData(0, 0, cw, chh).data;
+}
+function drawChar(x, y, ch, col, size) {
+  const d = glyphPixels(ch, size), cw = 6 * size, chh = 8 * size;
+  ctx.fillStyle = toCss(col);
+  for (let j = 0; j < chh; j++) for (let i = 0; i < cw; i++)
+    if (d[(j * cw + i) * 4 + 3] > 110) ctx.fillRect(x + i, y + j, 1, 1);
+}
+function drawText(x, y, s, col = gs.tc, size = gs.ts) {
+  s = String(s); let cx = x;
+  for (const ch of s) { drawChar(cx, y, ch, col, size); cx += 6 * size; }
+  dirty = true;
+}
+function printStr(s, nl) {
+  s = String(s);
+  for (const ch of s) {
+    if (ch === "\n") { gs.cx = 0; gs.cy += 8 * gs.ts; continue; }
+    if (ch === "\r") continue;
+    if (gs.wrap && gs.cx + 6 * gs.ts > off.width) { gs.cx = 0; gs.cy += 8 * gs.ts; }
+    drawChar(gs.cx, gs.cy, ch, gs.tc, gs.ts); gs.cx += 6 * gs.ts;
+  }
+  if (nl) { gs.cx = 0; gs.cy += 8 * gs.ts; }
+  dirty = true;
+}
+
+/* ---------- Primitive ---------- */
+const fillRectP = (x,y,w,h,c)=>{ ctx.fillStyle=toCss(c); ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); dirty=true; };
+const px = (x,y)=>ctx.fillRect(Math.round(x),Math.round(y),1,1);
+function line(x0,y0,x1,y1,c){ ctx.fillStyle=toCss(c); x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);
+  const dx=Math.abs(x1-x0), dy=-Math.abs(y1-y0), sx=x0<x1?1:-1, sy=y0<y1?1:-1; let e=dx+dy;
+  for(;;){ px(x0,y0); if(x0===x1&&y0===y1)break; const e2=2*e; if(e2>=dy){e+=dy;x0+=sx;} if(e2<=dx){e+=dx;y0+=sy;} } dirty=true; }
+function circle(cx,cy,r,c,fill){ ctx.fillStyle=toCss(c); cx=Math.round(cx);cy=Math.round(cy);r=Math.round(r);
+  let x=r,y=0,err=1-r;
+  const plot=(a,b)=>{ if(fill) ctx.fillRect(cx-a,cy+b,2*a+1,1); else { px(cx+a,cy+b); px(cx-a,cy+b);} };
+  while(x>=y){ plot(x,y); plot(x,-y); plot(y,x); plot(y,-x); y++; if(err<0) err+=2*y+1; else { x--; err+=2*(y-x+1); } }
+  dirty=true; }
+function rrect(x,y,w,h,r,c,fill){ x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);r=Math.min(r,w/2,h/2);
+  ctx.fillStyle=toCss(c);
+  if(fill){ ctx.fillRect(x+r,y,w-2*r,h); ctx.fillRect(x,y+r,r,h-2*r); ctx.fillRect(x+w-r,y+r,r,h-2*r);
+    for(const [ox,oy] of [[x+r,y+r],[x+w-r-1,y+r],[x+r,y+h-r-1],[x+w-r-1,y+h-r-1]]) circle(ox,oy,r,c,true); }
+  else { line(x+r,y,x+w-r-1,y,c); line(x+r,y+h-1,x+w-r-1,y+h-1,c); line(x,y+r,x,y+h-r-1,c); line(x+w-1,y+r,x+w-1,y+h-r-1,c);
+    ctx.fillStyle=toCss(c);
+    // Eckenbögen
+    for(const [ox,oy,sx,sy] of [[x+r,y+r,-1,-1],[x+w-r-1,y+r,1,-1],[x+r,y+h-r-1,-1,1],[x+w-r-1,y+h-r-1,1,1]]){
+      let a=r,b=0,e=1-r; while(a>=b){ px(ox+sx*a,oy+sy*b); px(ox+sx*b,oy+sy*a); b++; if(e<0)e+=2*b+1; else{a--;e+=2*(b-a+1);} } } }
+  dirty=true; }
+function tri(x0,y0,x1,y1,x2,y2,c,fill){ if(!fill){ line(x0,y0,x1,y1,c); line(x1,y1,x2,y2,c); line(x2,y2,x0,y0,c); return; }
+  ctx.fillStyle=toCss(c); ctx.beginPath(); ctx.moveTo(x0+.5,y0+.5); ctx.lineTo(x1+.5,y1+.5); ctx.lineTo(x2+.5,y2+.5); ctx.closePath();
+  ctx.imageSmoothingEnabled=false; const a=ctx.globalAlpha; ctx.fill(); ctx.globalAlpha=a; line(x0,y0,x1,y1,c); line(x1,y1,x2,y2,c); line(x2,y2,x0,y0,c); }
+
+/* ---------- LCD (HD44780) ---------- */
+const lcdState = { buf:[], cx:0, cy:0 };
+function lcdReset(){ lcdState.buf = Array.from({length:disp.h},()=>Array(disp.w).fill(" ")); lcdState.cx=0; lcdState.cy=0; }
+function lcdRender(){
+  if (disp.type !== "char") return;
+  const { cw, ch } = lcdCell();
+  ctx.fillStyle = lcdLight ? "#7ed957" : "#3b4a38"; ctx.fillRect(0,0,off.width,off.height);
+  const on = lcdLight ? "#10300a" : "#26331f";
+  for (let r=0;r<disp.h;r++) for (let c=0;c<disp.w;c++){
+    ctx.fillStyle = lcdLight ? "#74cf50" : "#364432"; ctx.fillRect(c*cw+1, r*ch+1, cw-1, ch-2);
+    const chr = lcdState.buf[r][c];
+    if (chr !== " ") { const d = (()=>{ textCv.width=5; textCv.height=8; tctx.clearRect(0,0,5,8); tctx.fillStyle="#fff"; tctx.textBaseline="top";
+        tctx.font='bold 8px Consolas,monospace'; tctx.fillText(chr,0,0); return tctx.getImageData(0,0,5,8).data; })();
+      ctx.fillStyle=on; for(let j=0;j<8;j++)for(let i=0;i<5;i++) if(d[(j*5+i)*4+3]>110) ctx.fillRect(c*cw+1+i, r*ch+1+j-0, 1, 1); }
+  }
+  dirty = true;
+}
+const lcd = {
+  clear(){ lcdReset(); lcdRender(); }, home(){ lcdState.cx=0; lcdState.cy=0; },
+  setCursor(c,r){ lcdState.cx=c; lcdState.cy=r; },
+  print(s){ for(const ch of String(s)){ if(lcdState.cy<disp.h && lcdState.cx<disp.w) lcdState.buf[lcdState.cy][lcdState.cx]=ch; lcdState.cx++; } lcdRender(); },
+  backlight(b){ lcdLight = b !== false; lcdRender(); }, noBacklight(){ lcd.backlight(false); }
+};
+
+/* ---------- Serial / Touch ---------- */
+function log(msg, err){ const d=document.createElement("div"); if(err) d.className="err"; d.textContent=msg; cons.appendChild(d);
+  while(cons.childNodes.length>200) cons.removeChild(cons.firstChild); cons.scrollTop=cons.scrollHeight; }
+const Serial = { begin(){}, println(x=""){ log(String(x)); }, print(x){ log(String(x)); } };
+const touch = { x:0, y:0, down:false };
+function touchPos(e){ const r=screen.getBoundingClientRect(); touch.x=Math.floor((e.clientX-r.left)/r.width*screen.width); touch.y=Math.floor((e.clientY-r.top)/r.height*screen.height); }
+screen.addEventListener("mousedown", e=>{ touch.down=true; touchPos(e); });
+window.addEventListener("mouseup", ()=>touch.down=false);
+screen.addEventListener("mousemove", touchPos);
+
+/* ---------- Sketch-API ---------- */
+function buildApi() {
+  const api = {
+    ...C, PI: Math.PI, HIGH:1, LOW:0,
+    fillScreen: c => { fillRectP(0,0,off.width,off.height,c); },
+    clearDisplay: () => { clearBuffer(); dirty = true; gs.cx = gs.cy = 0; },
+    drawPixel: (x,y,c)=>{ ctx.fillStyle=toCss(c); px(x,y); dirty=true; },
+    drawLine: (a,b,c,d,col)=>line(a,b,c,d,col),
+    drawRect: (x,y,w,h,c)=>{ line(x,y,x+w-1,y,c); line(x,y+h-1,x+w-1,y+h-1,c); line(x,y,x,y+h-1,c); line(x+w-1,y,x+w-1,y+h-1,c); },
+    fillRect: fillRectP,
+    drawRoundRect:(x,y,w,h,r,c)=>rrect(x,y,w,h,r,c,false), fillRoundRect:(x,y,w,h,r,c)=>rrect(x,y,w,h,r,c,true),
+    drawCircle:(x,y,r,c)=>circle(x,y,r,c,false), fillCircle:(x,y,r,c)=>circle(x,y,r,c,true),
+    drawTriangle:(a,b,c,d,e,f,col)=>tri(a,b,c,d,e,f,col,false), fillTriangle:(a,b,c,d,e,f,col)=>tri(a,b,c,d,e,f,col,true),
+    setCursor:(x,y)=>{ gs.cx=x; gs.cy=y; }, setTextColor:c=>{ gs.tc=c; }, setTextSize:n=>{ gs.ts=Math.max(1,n|0); }, setTextWrap:b=>{ gs.wrap=!!b; },
+    print:s=>printStr(s,false), println:(s="")=>printStr(s,true), drawText,
+    width:()=>off.width, height:()=>off.height, color565, display:()=>{ dirty=true; },
+    setRotation:r=>{ rot=((r%4)+4)%4; $("sel-rot").value=rot; setupCanvases(); },
+    millis:()=>Math.floor(performance.now()-bootT), micros:()=>Math.floor((performance.now()-bootT)*1000),
+    delay:ms=>{ pendingDelay=Math.max(0,ms); },
+    random:(a,b)=> b===undefined ? Math.floor(Math.random()*a) : a+Math.floor(Math.random()*(b-a)),
+    map:(v,a,b,c,d)=>(v-a)*(d-c)/(b-a)+c, constrain:(v,a,b)=>Math.min(b,Math.max(a,v)),
+    sin:Math.sin, cos:Math.cos, tan:Math.tan, sqrt:Math.sqrt, abs:Math.abs, pow:Math.pow, atan2:Math.atan2,
+    Serial, lcd, touch
+  };
+  return api;
+}
+
+/* ---------- Run / Stop ---------- */
+function run(user) {
+  if (user && window.simBridge) window.simBridge.stop();
+  simMode = false; holdMode = false;
+  stop();
+  cons.innerHTML = "";
+  bootT = performance.now();
+  setupCanvases();
+  rot === rot; gs.cx=gs.cy=0; gs.tc = disp.type==="mono" && !disp.paper ? 1 : (disp.paper ? 1 : 0xFFFF); gs.ts=1; gs.wrap=true;
+  lcdReset(); lcdLight = true; if (disp.type==="char") lcdRender();
+  const api = buildApi(), names = Object.keys(api);
+  try {
+    const fn = new Function(...names, $("code").value + "\n;return { setup: typeof setup==='function'?setup:null, loop: typeof loop==='function'?loop:null };");
+    sketch = fn(...names.map(n=>api[n]));
+    if (sketch.setup) sketch.setup();
+  } catch (e) { log(UI.tr("Fehler: " + e.message), true); return; }
+  running = true; status();
+  const step = () => {
+    if (!running) return;
+    pendingDelay = 16;
+    try { if (sketch.loop) sketch.loop(); }
+    catch (e) { log(UI.tr("Fehler in loop(): " + e.message), true); running=false; status(); return; }
+    frames++;
+    timer = setTimeout(step, pendingDelay);
+  };
+  timer = setTimeout(step, 0);
+}
+function stop(){ running=false; clearTimeout(timer); status(); }
+function status(){ if (simMode) { $("status").textContent = `${disp.name} – Programm „${simName}“ läuft`; return; }
+  $("status").textContent = `${disp.name} – ${running ? "läuft" : "gestoppt"}${running ? " · " + fps + " loop/s" : ""}`; }
+setInterval(()=>{ const n=performance.now(); fps=Math.round(frames*1000/(n-lastFpsT)); frames=0; lastFpsT=n; if(running) status(); }, 1000);
+
+/* ---------- UI ---------- */
+function fillSelects() {
+  const sd = $("sel-display");
+  DISPLAYS.forEach(d => sd.add(new Option(`${d.name} (${d.type==="char" ? d.w+"×"+d.h+" Zeichen" : d.w+"×"+d.h})`, d.id)));
+  Object.keys(EXAMPLES).forEach(k => $("sel-ex").add(new Option(k, k)));
+}
+function showInfo() {
+  const [w,h] = disp.type==="char" ? [disp.w,disp.h] : logicalSize();
+  $("info").innerHTML = `<b>${disp.name}</b><br>${disp.info}<br>Typ: ${ {color:"Farbe (RGB565)",mono:"Monochrom",char:"Zeichen-LCD"}[disp.type] }<br>Auflösung: ${w}×${h}${disp.type==="char"?"":" px"}`;
+}
+function applyDisplay() { disp = DISPLAYS.find(d => d.id === $("sel-display").value); showInfo(); setupCanvases(); if (running) run(); else status(); pushDisplay(); save(); }
+
+$("sel-display").onchange = applyDisplay;
+$("sel-rot").onchange = e => { rot = +e.target.value; showInfo(); setupCanvases(); if (running) run(); pushDisplay(); save(); };
+$("zoom").oninput = e => { zoom = +e.target.value; applyZoom(); save(); };
+$("sel-tint").onchange = e => { tint = e.target.value; if (running) run(); save(); };
+$("pgrid").onchange = drawPixelGrid;
+$("autofit").onchange = () => { applyZoom(); save(); };
+window.addEventListener("resize", applyZoom);
+$("sel-ex").onchange = e => { $("code").value = EXAMPLES[e.target.value]; if (e.target.value.startsWith("LCD")) { const o=[...$("sel-display").options].find(o=>o.value==="lcd1602"); $("sel-display").value="lcd1602"; applyDisplay(); } run(); save(); };
+$("btn-run").onclick = () => run(true);
+$("btn-stop").onclick = () => { stop(); if (window.simBridge) window.simBridge.stop(); };
+$("btn-shot").onclick = () => { const a=document.createElement("a"); a.download=`display-${disp.id}.png`; a.href=screen.toDataURL("image/png"); a.click(); };
+$("code").addEventListener("keydown", e => {
+  if (e.key === "Tab") { e.preventDefault(); const t=e.target, s=t.selectionStart; t.value=t.value.slice(0,s)+"  "+t.value.slice(t.selectionEnd); t.selectionStart=t.selectionEnd=s+2; }
+  if (e.key === "Enter" && e.ctrlKey) { e.preventDefault(); run(true); }
+});
+$("code").addEventListener("input", save);
+
+function save() {
+  try { localStorage.setItem("dispsim", JSON.stringify({ d:disp.id, r:rot, z:zoom, t:tint, c:$("code").value })); } catch {}
+}
+function load() {
+  let s = {}; try { s = JSON.parse(localStorage.getItem("dispsim") || "{}"); } catch {}
+  const known = DISPLAYS.some(d => d.id === s.d); $("sel-display").value = known ? s.d : "ili9341"; disp = DISPLAYS.find(d => d.id === $("sel-display").value);
+  rot = s.r || 0; $("sel-rot").value = rot; zoom = s.z || 3; $("zoom").value = zoom;
+  tint = s.t || tint; $("sel-tint").value = tint;
+  $("code").value = s.c || EXAMPLES["Hello World"];
+}
+
+let simMode = false, simName = "";
+
+/* ---------- Programm-Modus: kompilierte Sketches aus der Arduino IDE ---------- */
+const bridge = window.simBridge;
+const simApi = buildApi();
+let serBuf = "", serTimer = null, lcdDirty = false, pinsDirty = false;
+const pinState = {};
+const dec = t => { try { return decodeURIComponent(t); } catch { return t; } };
+
+function pushDisplay() { if (bridge) { const [w, h] = logicalSize(); bridge.setDisplay(w, h); if (simMode) bridge.restart(); } }
+function registerCustom(d) {
+  const i = DISPLAYS.findIndex(x => x.id === "custom"); if (i >= 0) DISPLAYS.splice(i, 1);
+  DISPLAYS.push(d);
+  const sd = $("sel-display"); [...sd.options].filter(o => o.value === "custom").forEach(o => o.remove());
+  sd.add(new Option(d.name, "custom")); return d;
+}
+function useDisplay(d) { disp = d; rot = 0; $("sel-rot").value = 0; $("sel-display").value = d.id; showInfo(); setupCanvases(); renderPins(); status(); }
+function simInit(w, h, mono, hold, label) {
+  holdMode = !!hold; framePending = false;
+  const type = mono ? "mono" : "color", [lw, lh] = logicalSize();
+  if (disp.type === type && lw === w && lh === h) return;
+  let d = DISPLAYS.find(x => x.type === type && x.w === w && x.h === h && x.id !== "custom");
+  if (!d) d = registerCustom({ id: "custom", name: `${label || "Display"} ${w}×${h}`, w, h, type, info: "Vom Programm gemeldet" });
+  useDisplay(d);
+}
+function simLcdInit(cols, rows) {
+  holdMode = false;
+  let d = DISPLAYS.find(x => x.type === "char" && x.w === cols && x.h === rows) ||
+          registerCustom({ id: "custom", name: `LCD ${cols}×${rows}`, w: cols, h: rows, type: "char", info: "Vom Programm gemeldet" });
+  if (disp !== d) useDisplay(d);
+  lcdReset(); lcdLight = true; lcdRender();
+}
+function ellipse(cx, cy, rx, ry, c, fill) {
+  ctx.fillStyle = toCss(c);
+  for (let y = -ry; y <= ry; y++) {
+    const w = Math.round(rx * (ry ? Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry))) : 0));
+    if (fill) ctx.fillRect(cx - w, cy + y, 2 * w + 1, 1); else { ctx.fillRect(cx - w, cy + y, 1, 1); ctx.fillRect(cx + w, cy + y, 1, 1); }
+  }
+  if (!fill) for (let x = -rx; x <= rx; x++) { const h = Math.round(ry * (rx ? Math.sqrt(Math.max(0, 1 - (x * x) / (rx * rx))) : 0)); ctx.fillRect(cx + x, cy - h, 1, 1); ctx.fillRect(cx + x, cy + h, 1, 1); }
+  dirty = true;
+}
+function serLine(l) {
+  const m = /^@btn\s+(.+?)\|(.*)$/.exec(l.trim());
+  if (!m) { log(l); return; }
+  const bar = $("btnbar");
+  if ([...bar.children].some(b => b.textContent === m[1])) return;
+  const b = document.createElement("button");
+  b.textContent = m[1];
+  b.onclick = () => { if (bridge && simMode) bridge.sendInput("s," + encodeURIComponent(m[2] + "\n")); };
+  bar.appendChild(b);
+}
+function serialChunk(t) {
+  serBuf += t.replace(/\r/g, "");
+  const parts = serBuf.split("\n"); serBuf = parts.pop();
+  parts.forEach(serLine);
+  clearTimeout(serTimer);
+  if (serBuf) serTimer = setTimeout(() => { log(serBuf); serBuf = ""; }, 300);
+}
+function simLine(l) {
+  if (l.charCodeAt(0) !== 126) { if (l) log(l, l.startsWith("[stderr]")); return; }
+  const a = l.slice(1).split(","), c = a[0], n = a.slice(1).map(Number);
+  switch (c) {
+    case "R": simApi.fillRect(...n); break;
+    case "P": simApi.drawPixel(...n); break;
+    case "L": simApi.drawLine(...n); break;
+    case "O": simApi.drawRect(...n); break;
+    case "dc": simApi.drawCircle(...n); break;
+    case "fc": simApi.fillCircle(...n); break;
+    case "drr": simApi.drawRoundRect(...n); break;
+    case "frr": simApi.fillRoundRect(...n); break;
+    case "dt": simApi.drawTriangle(...n); break;
+    case "ft": simApi.fillTriangle(...n); break;
+    case "de": ellipse(n[0], n[1], n[2], n[3], n[4], false); break;
+    case "fe": ellipse(n[0], n[1], n[2], n[3], n[4], true); break;
+    case "C": { const [x, y, code, fg, bg, sz] = n; if (bg >= 0) fillRectP(x, y, 6 * sz, 8 * sz, bg); drawChar(x, y, String.fromCharCode(code), fg, sz); dirty = true; break; }
+    case "I": simInit(n[0], n[1], n[2], n[3], dec(a[5] || "")); break;
+    case "F": framePending = true; dirty = true; break;
+    case "S": serialChunk(dec(a[1] || "")); break;
+    case "pin": pinState[n[0]] = { mode: n[1], val: n[2] }; pinsDirty = true; break;
+    case "LCDI": simLcdInit(n[0], n[1]); break;
+    case "LCDC": lcdReset(); lcdDirty = true; break;
+    case "LCDH": if (lcdState.buf[n[1]] && n[0] < disp.w) { lcdState.buf[n[1]][n[0]] = String.fromCharCode(n[2]); lcdDirty = true; } break;
+    case "LCDB": lcdLight = !!n[0]; lcdDirty = true; break;
+  }
+}
+function simBatch(lines) {
+  for (const l of lines) { try { simLine(l); } catch (e) { log(UI.tr("Anzeige-Fehler: " + e.message), true); } }
+  if (lcdDirty) { lcdRender(); lcdDirty = false; }
+  if (pinsDirty) { renderLive(); pinsDirty = false; }
+}
+function initProgramMode() {
+  $("serial-in").addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const v = e.target.value; e.target.value = "";
+    log("> " + v);
+    if (bridge && simMode) bridge.sendInput("s," + encodeURIComponent(v + "\n"));
+  });
+  if (!bridge) { $("btn-open").style.display = "none"; return; }
+  $("btn-open").onclick = () => bridge.openProgram();
+  $("btn-reload").onclick = () => bridge.reload();
+  addEventListener("dragover", e => e.preventDefault());
+  addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) bridge.openPath(f); });
+  bridge.onLines(simBatch);
+  bridge.onState(s => {
+    if (s.compiling) { simMode = false; $("status").textContent = "Kompiliere „" + s.name + "“ …"; log(UI.tr("⚙ Kompiliere " + s.name + " … (beim ersten Mal ein paar Sekunden)")); return; }
+    if (s.info) { log(UI.tr(s.info)); return; }
+    if (s.running) {
+      $("btn-reload").style.display = "";
+      stop(); simMode = true; simName = s.name; cons.innerHTML = ""; $("btnbar").innerHTML = ""; serBuf = "";
+      for (const k in pinState) delete pinState[k];
+      holdMode = false; framePending = false; clearBuffer(); dirty = true;
+      if (disp.type === "char") { lcdReset(); lcdRender(); }
+      renderLive(); log(UI.tr("▶ Programm gestartet: " + s.name));
+    } else {
+      simMode = false;
+      if (s.error) log(UI.tr(s.error), true); else if (!s.stopped) log(UI.tr("■ Programm beendet" + (s.code != null ? " (Code " + s.code + ")" : "")));
+    }
+    status();
+  });
+  pushDisplay();
+}
+
+/* ---------- Pins & Verdrahtung ---------- */
+const BOARDS = {
+  esp32: { spi: { SCK: 18, MOSI: 23, MISO: 19, CS: 5, DC: 2, RST: 4, BL: 15 }, i2c: { SDA: 21, SCL: 22 }, epd: { SCK: 18, MOSI: 23, CS: 5, DC: 17, RST: 16, BUSY: 4 }, lcdpar: { RS: 19, E: 23, D4: 18, D5: 17, D6: 16, D7: 15 } },
+  uno:   { spi: { SCK: 13, MOSI: 11, MISO: 12, CS: 10, DC: 9, RST: 8, BL: 7 }, i2c: { SDA: "A4", SCL: "A5" }, epd: { SCK: 13, MOSI: 11, CS: 10, DC: 9, RST: 8, BUSY: 7 }, lcdpar: { RS: 12, E: 11, D4: 5, D5: 4, D6: 3, D7: 2 } }
+};
+const PREFIX = { spi: "TFT_", i2c: "", epd: "EPD_", lcdpar: "LCD_" };
+let userPins = {};
+try { userPins = JSON.parse(localStorage.getItem("dispsim-pins") || "{}"); } catch {}
+function pinKind() {
+  if (disp.type === "char") return $("pin-lcdmode").value === "par" ? "lcdpar" : "i2c";
+  if (/^ssd|^sh1/.test(disp.id)) return "i2c";
+  if (disp.id.startsWith("epd")) return "epd";
+  return "spi";
+}
+function curPins() {
+  const b = $("pin-board").value, k = pinKind();
+  return { b, k, v: Object.assign({}, BOARDS[b][k], (userPins[b] || {})[k] || {}) };
+}
+function renderPins() {
+  $("lcdmode-wrap").hidden = disp.type !== "char";
+  const { v } = curPins();
+  $("pin-grid").innerHTML = Object.entries(v).map(([n, val]) => `<div><label>${n}</label><input data-pin="${n}" value="${val}"></div>`).join("");
+  genCode();
+}
+function genCode() {
+  const { b, k, v } = curPins(), pre = PREFIX[k], id = disp.id;
+  const defs = Object.entries(v).map(([n, val]) => `#define ${pre}${n} ${val}`).join("\n");
+  const warn = [];
+  if (b === "esp32") {
+    const seen = {};
+    for (const [n, val] of Object.entries(v)) {
+      const num = parseInt(val, 10); if (isNaN(num)) { warn.push(`${n}: ungültige Pin-Nummer`); continue; }
+      if (num >= 6 && num <= 11) warn.push(`${n} (GPIO${num}): Flash-Pin, nicht verwendbar`);
+      else if (num > 39) warn.push(`${n} (GPIO${num}): existiert nicht`);
+      else if (num >= 34 && num <= 39 && n !== "BUSY") warn.push(`${n} (GPIO${num}): nur Eingang`);
+      if (seen[num] !== undefined && num >= 0) warn.push(`GPIO${num} doppelt belegt (${seen[num]} und ${n})`); seen[num] = n;
+    }
+  }
+  $("pin-warn").innerHTML = warn.map(w => "⚠ " + w).join("<br>");
+  let code = `// ${disp.name} -> ${b === "esp32" ? "ESP32" : "Arduino"}\n${defs}\n`;
+  const dd = disp, W = dd.w, H = dd.h;
+  const spiBegin = b === "esp32" ? "SPI.begin(TFT_SCK, TFT_MISO, TFT_MOSI, TFT_CS);" : "SPI.begin();";
+  const wireBegin = b === "esp32" ? "Wire.begin(SDA, SCL);" : "Wire.begin();";
+  const i2c = k === "i2c" && b === "esp32" ? "" : "";
+  if (k === "spi") {
+    const A = { st7789: ["Adafruit_ST7789", `tft.init(${W}, ${H});`], st7789t: ["Adafruit_ST7789", `tft.init(${W}, ${H});`], st7735: ["Adafruit_ST7735", "tft.initR(INITR_BLACKTAB);"], st7735s: ["Adafruit_ST7735", "tft.initR(INITR_MINI160x80);"], ili9341: ["Adafruit_ILI9341", "tft.begin();"], gc9a01: ["Adafruit_GC9A01A", "tft.begin();"] }[id];
+    if (id === "pcd8544") code += `\n#include <Adafruit_GFX.h>\n#include <Adafruit_PCD8544.h>\nAdafruit_PCD8544 display(TFT_SCK, TFT_MOSI, TFT_DC, TFT_CS, TFT_RST);\n// setup(): display.begin(); ... display.display();\n`;
+    else if (A) code += `\n#include <Adafruit_GFX.h>\n#include <${A[0]}.h>\n${A[0]} tft(TFT_CS, TFT_DC, TFT_RST);\n// setup(): ${spiBegin}  ${A[1]}\n`;
+    const drv = { ili9341: "ILI9341_DRIVER", ili9488: "ILI9488_DRIVER", st7789: "ST7789_DRIVER", st7789t: "ST7789_DRIVER", st7735: "ST7735_DRIVER", st7735s: "ST7735_DRIVER", gc9a01: "GC9A01_DRIVER" }[id];
+    if (drv) code += `\n// --- TFT_eSPI: User_Setup.h ---\n#define ${drv}\n#define TFT_WIDTH ${W}\n#define TFT_HEIGHT ${H}\n#define TFT_MOSI ${v.MOSI}\n#define TFT_SCLK ${v.SCK}\n#define TFT_CS ${v.CS}\n#define TFT_DC ${v.DC}\n#define TFT_RST ${v.RST}\n`;
+  } else if (k === "i2c" && disp.type === "mono") {
+    const sh = id.startsWith("sh");
+    code += `\n#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <${sh ? "Adafruit_SH110X" : "Adafruit_SSD1306"}.h>\n${sh ? "Adafruit_SH1106G" : "Adafruit_SSD1306"} display(${W}, ${H}, &Wire, -1);\n// setup(): ${wireBegin}  display.begin(${sh ? "0x3C, true" : "SSD1306_SWITCHCAPVCC, 0x3C"});\n`;
+  } else if (k === "i2c") {
+    code += `\n#include <Wire.h>\n#include <LiquidCrystal_I2C.h>\nLiquidCrystal_I2C lcd(0x27, ${W}, ${H});\n// setup(): ${wireBegin}  lcd.init(); lcd.backlight();\n`;
+  } else if (k === "lcdpar") {
+    code += `\n#include <LiquidCrystal.h>\nLiquidCrystal lcd(LCD_RS, LCD_E, LCD_D4, LCD_D5, LCD_D6, LCD_D7);\n// setup(): lcd.begin(${W}, ${H});\n`;
+  } else if (k === "epd") {
+    code += `\n// E-Paper: GxEPD2 pins (the simulator draws it from a JS sketch only)\n`;
+  }
+  $("pin-code").value = code;
+  renderCircuit();
+}
+const WIRE_COLORS = ["#0a84ff", "#30d158", "#ff9f0a", "#bf5af2", "#ffd60a", "#ff375f", "#64d2ff", "#ac8e68"];
+function renderCircuit() {
+  const { b, v } = curPins(), esp = b === "esp32";
+  const pinName = p => /^A\d/.test(String(p)) ? String(p) : (esp ? "GPIO" + p : (b === "pico" ? "GP" : "D") + p);
+  const rows = [["VCC", esp || b === "pico" ? "3V3" : "5V", "#ff453a", null], ...Object.entries(v).map(([n, p], i) => [n, pinName(p), WIRE_COLORS[i % WIRE_COLORS.length], parseInt(p, 10)]), ["GND", "GND", "#8e8e93", null]];
+  const rh = 26, top = 44, H = top + rows.length * rh + 14, short = disp.name.replace(/\s*[("].*$/, "").slice(0, 18);
+  let g = "";
+  rows.forEach(([sig, pin, col, num], i) => {
+    const y = top + i * rh + rh / 2;
+    g += `<path class="wire" data-pin="${isNaN(num) ? "" : num}" stroke="${col}" style="color:${col}" d="M114,${y} C170,${y} 192,${y} 246,${y}"/>
+      <circle cx="114" cy="${y}" r="3.5" fill="${col}"/><circle cx="246" cy="${y}" r="3.5" fill="${col}"/>
+      <text x="106" y="${y + 3.5}" text-anchor="end">${pin}</text><text x="254" y="${y + 3.5}">${sig}</text>`;
+  });
+  const bname = esp ? "ESP32" : $("pin-board").selectedOptions[0].text;
+  $("wirelist").innerHTML = `<table><tr><th>${short}</th><th></th><th>${bname}</th></tr>` +
+    rows.map(([sig, pin, col]) => `<tr><td>${sig}</td><td><i style="background:${col}"></i></td><td>${pin}</td></tr>`).join("") + "</table>";
+  $("circuit").innerHTML = `<svg viewBox="0 0 360 ${H}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="6" y="6" width="108" height="${H - 12}" rx="11" fill="#14301f" stroke="#2f6b47"/>
+    <rect x="246" y="6" width="108" height="${H - 12}" rx="11" fill="#1c1c24" stroke="#48484a"/>
+    <text x="60" y="26" text-anchor="middle" style="font-weight:600;fill:#7ee0a0;font-size:11px">${esp ? "ESP32" : $("pin-board").selectedOptions[0].text}</text>
+    <text x="300" y="26" text-anchor="middle" style="font-weight:600;font-size:10.5px">${short}</text>
+    ${g}</svg>`;
+  updateWires();
+}
+function updateWires() {
+  document.querySelectorAll("#circuit .wire").forEach(w => { const n = w.dataset.pin; w.classList.toggle("hot", n !== "" && !!(pinState[n] && pinState[n].val)); });
+}
+function renderLive() {
+  updateWires();
+  const el = $("live"), keys = Object.keys(pinState).map(Number).sort((a, b) => a - b);
+  if (!keys.length) { el.className = "hint"; el.textContent = simMode ? "Das Programm nutzt noch keine Pins." : "Noch kein Programm gestartet."; return; }
+  el.className = "";
+  const MODE = ["INPUT", "OUTPUT", "INPUT_PULLUP", "INPUT_PULLDOWN", "PWM"];
+  el.innerHTML = "<table>" + keys.map(k => {
+    const s = pinState[k], isIn = s.mode === 0 || s.mode === 2 || s.mode === 3;
+    return `<tr><td>${k >= 100 ? "LEDC" + (k - 100) : "GPIO" + k}</td><td>${MODE[s.mode] || s.mode}</td><td><span class="dot ${s.val ? "on" : ""}"></span> ${s.mode === 4 ? s.val : s.val ? "HIGH" : "LOW"}</td><td>${isIn ? `<button data-toggle="${k}">umschalten</button>` : ""}</td></tr>`;
+  }).join("") + "</table>";
+}
+function initPins() {
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== b.dataset.tab);
+  });
+  document.querySelectorAll("[data-do]").forEach(b => b.onclick = () => $(b.dataset.do).click());
+  $("pin-board").onchange = renderPins; $("pin-lcdmode").onchange = renderPins;
+  $("pin-grid").addEventListener("input", e => {
+    const { b, k } = curPins(); (userPins[b] = userPins[b] || {})[k] = Object.assign((userPins[b] || {})[k] || {}, { [e.target.dataset.pin]: e.target.value });
+    try { localStorage.setItem("dispsim-pins", JSON.stringify(userPins)); } catch {}
+    genCode();
+  });
+  $("pin-copy").onclick = () => { $("pin-code").select(); navigator.clipboard.writeText($("pin-code").value).catch(() => document.execCommand("copy")); $("pin-copy").textContent = "Kopiert ✓"; setTimeout(() => $("pin-copy").textContent = "Code kopieren", 1200); };
+  $("live").addEventListener("click", e => {
+    const k = e.target.dataset.toggle; if (k === undefined) return;
+    const s = pinState[k]; s.val = s.val ? 0 : 1; renderLive();
+    if (bridge && simMode) bridge.sendInput(`p,${k},${s.val}`);
+  });
+  renderPins();
+}
+
+
+fillSelects(); load(); showInfo(); setupCanvases(); requestAnimationFrame(frameTick); initProgramMode(); initPins(); run(false);
+</script>
+<script src="settings.js"></script>
+<script src="baukasten.js"></script>
+<script src="bk3d.js"></script>
+<script src="mydisplay.js"></script>
+<script src="faq.js"></script>
+<script src="examples.js"></script>
+</body>
+</html>
