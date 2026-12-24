@@ -80,6 +80,8 @@ Die App ist dreigeteilt:
 
 **BME280, RFID RC522, Ton und Servo:** `Adafruit_BME280.h`, `MFRC522.h` und `Servo.h` / `ESP32Servo.h` sind dabei. Klicke eine der zwei Karten an, um sie an den Leser zu halten. `tone()` macht echten Ton, und bei Uno, Nano oder Pico liefert `analogRead` 0–1023.
 
+![BME280, RFID](docs/sensoren.png)
+
 ![Teile-Katalog](docs/teile.png)
 
 ## Eigene Programme
@@ -119,7 +121,7 @@ Erst die App beenden (auch im Infobereich), dann *Windows-Einstellungen → Apps
 |---|---|
 | `arduino-cli nicht gefunden` | Arduino IDE 2 installieren. |
 | Board fehlt in der Arduino IDE | IDE komplett neu starten. |
-| Kompilieren schlägt fehl | Die Meldung unten rechts lesen. Oft wird eine Bibliothek benutzt, die der Simulator nicht kennt (z. B. `WiFi.h`). |
+| Kompilieren schlägt fehl | Die Meldung unten rechts lesen. Oft wird eine Bibliothek benutzt, die der Simulator nicht kennt (z. B. `FastLED.h`). |
 | Ein Teil reagiert nicht | Prüfen, ob dein Programm den Pin benutzt, an dem das Teil hängt. |
 | Setup sagt, die App sei noch offen | Im Infobereich auf **Beenden** klicken. |
 
@@ -152,3 +154,7 @@ npm run build:setup        # Setup nach setup/ bauen
 | `i18n.js`, `i18n-faq.js` | Übersetzungen |
 | `ide-board/` | Board für die Arduino IDE und PC-Bibliotheken |
 | `installer/` | Setup und Deinstaller (C#, mit dem Windows-eigenen Compiler gebaut) |
+
+## Lizenz
+
+[MIT](LICENSE). Im Setup stecken außerdem Electron und Zig mit ihren eigenen Lizenzdateien.

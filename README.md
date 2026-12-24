@@ -82,6 +82,8 @@ The window has three parts:
 
 **BME280, RFID RC522, sound and servos:** `Adafruit_BME280.h`, `MFRC522.h` and `Servo.h` / `ESP32Servo.h` are included. Click one of the two cards to hold it to the reader. `tone()` plays real sound, and with an Uno, Nano or Pico selected `analogRead` returns 0–1023.
 
+![BME280, RFID](docs/en/sensoren.png)
+
 ![Parts catalog](docs/en/teile.png)
 
 ## Your own programs
@@ -121,7 +123,7 @@ Quit the app first (also in the tray), then *Windows Settings → Apps → Displ
 |---|---|
 | `arduino-cli` not found | Install Arduino IDE 2. |
 | Board missing in the Arduino IDE | Restart the IDE completely. |
-| Compiling fails | Read the message at the bottom right. Often the sketch uses a library the simulator does not know (for example `WiFi.h`). |
+| Compiling fails | Read the message at the bottom right. Often the sketch uses a library the simulator does not know (for example `FastLED.h`). |
 | A part does not react | Check that your program uses the pin the part is connected to. |
 | Setup says the app is still open | Choose **Quit** in the tray. |
 
@@ -154,3 +156,7 @@ npm run build:setup        # build the setup into setup/
 | `i18n.js`, `i18n-faq.js` | translations |
 | `ide-board/` | board for the Arduino IDE and PC libraries |
 | `installer/` | setup and uninstaller (C#, built with the compiler that ships with Windows) |
+
+## License
+
+[MIT](LICENSE). The setup also contains Electron and Zig, which come with their own license files.

@@ -62,6 +62,8 @@
 
 **BME280、RFID RC522、声音和舵机：** 已内置 `Adafruit_BME280.h`、`MFRC522.h` 和 `Servo.h` / `ESP32Servo.h`。点击两张卡片之一即可贴近读卡器。`tone()` 会发出真实声音；选择 Uno、Nano 或 Pico 时 `analogRead` 返回 0–1023。
 
+![BME280, RFID](docs/en/sensoren.png)
+
 ![元件库](docs/en/teile.png)
 
 ## 运行自己的程序
@@ -96,7 +98,7 @@
 |---|---|
 | 找不到 `arduino-cli` | 安装 Arduino IDE 2。 |
 | IDE 里没有该开发板 | 完全重启 IDE。 |
-| 编译失败 | 查看右下角的提示，常见原因是使用了模拟器不支持的库（如 `WiFi.h`）。 |
+| 编译失败 | 查看右下角的提示，常见原因是使用了模拟器不支持的库（如 `FastLED.h`）。 |
 | 元件没反应 | 确认程序使用的引脚与元件一致。 |
 
 ## 限制
@@ -107,3 +109,7 @@
 - 实物接线前请查阅数据手册。
 
 从源码构建：见[英文 README](README.md#build-from-source)。
+
+## 许可证
+
+[MIT](LICENSE)。安装程序中还包含 Electron 和 Zig，它们附带各自的许可证文件。

@@ -62,6 +62,8 @@ La fenêtre a trois parties : à **gauche** l’écran et le programme, au **mil
 
 **BME280, RFID RC522, son et servos :** `Adafruit_BME280.h`, `MFRC522.h` et `Servo.h` / `ESP32Servo.h` sont inclus. Cliquez sur une des deux cartes pour la présenter au lecteur. `tone()` produit un vrai son et, avec Uno, Nano ou Pico, `analogRead` renvoie 0–1023.
 
+![BME280, RFID](docs/en/sensoren.png)
+
 ![Catalogue](docs/en/teile.png)
 
 ## Vos programmes
@@ -96,7 +98,7 @@ Désinstallation : quittez l’application, puis *Paramètres Windows → Applic
 |---|---|
 | `arduino-cli` introuvable | Installer l’Arduino IDE 2. |
 | Carte absente dans l’IDE | Redémarrer complètement l’IDE. |
-| La compilation échoue | Lire le message en bas à droite. Souvent une bibliothèque inconnue du simulateur (ex. `WiFi.h`). |
+| La compilation échoue | Lire le message en bas à droite. Souvent une bibliothèque inconnue du simulateur (ex. `FastLED.h`). |
 | Un composant ne réagit pas | Vérifier que le programme utilise la bonne broche. |
 
 ## Limites
@@ -107,3 +109,7 @@ Désinstallation : quittez l’application, puis *Paramètres Windows → Applic
 - Vérifiez les fiches techniques avant de câbler en vrai.
 
 Compiler depuis les sources : voir le [README anglais](README.md#build-from-source).
+
+## Licence
+
+[MIT](LICENSE). Le programme d'installation contient aussi Electron et Zig, fournis avec leurs propres fichiers de licence.
